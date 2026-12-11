@@ -74,22 +74,57 @@
     catch (e) { note = h("div", { class: "notice err" }, "No se pudo: " + e.message); render(); }
   }
 
+  // ---------- CAPTCHA (Cloudflare Turnstile), checked by Supabase Auth itself ("Enable CAPTCHA protection")
+  let captchaToken = null, widgetId = null;
+  const useCaptcha = !!C.turnstileSiteKey;
+  function loadTurnstile() {
+    if (window.turnstile) return Promise.resolve();
+    return new Promise((resolve, reject) => {
+      const s = document.createElement("script");
+      s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit";
+      s.async = true; s.onload = resolve; s.onerror = reject;
+      document.head.append(s);
+    });
+  }
+  async function mountCaptcha(el) {
+    captchaToken = null;
+    if (!useCaptcha) return;
+    try {
+      await loadTurnstile();
+      if (widgetId != null) { try { window.turnstile.remove(widgetId); } catch (e) { /* already gone */ } }
+      widgetId = window.turnstile.render(el, {
+        sitekey: C.turnstileSiteKey, language: "es",
+        callback: (t) => { captchaToken = t; },
+        "expired-callback": () => { captchaToken = null; },
+        "error-callback": () => { captchaToken = null; },
+      });
+    } catch (e) {
+      el.replaceChildren(h("div", { class: "notice err" }, "No se pudo cargar la verificación de seguridad. Recarga la página."));
+    }
+  }
+
   // ---------- views
   function loginView(err) {
     const email = h("input", { type: "email", id: "email", autocomplete: "username" });
     const pw = h("input", { type: "password", id: "pw", autocomplete: "current-password" });
     const btn = h("button", { type: "submit" }, "Entrar");
+    const captchaBox = h("div", { class: "field" });
     const form = h("form", { class: "card", style: "max-width:420px" },
       h("div", { class: "field" }, h("label", { for: "email" }, "Correo"), email),
       h("div", { class: "field" }, h("label", { for: "pw" }, "Contraseña"), pw),
+      captchaBox,
       err ? h("div", { class: "notice err" }, err) : null, h("div", { class: "nav" }, h("span"), btn));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
+      if (useCaptcha && !captchaToken) { return loginView("Espera a que termine la verificación de seguridad e intenta de nuevo."); }
       btn.disabled = true;
-      try { await auth("password", { email: email.value.trim(), password: pw.value }); await refresh(); }
-      catch (e) { loginView("No se pudo entrar: " + e.message); }
+      const body = { email: email.value.trim(), password: pw.value };
+      if (useCaptcha) body.gotrue_meta_security = { captcha_token: captchaToken };
+      try { await auth("password", body); await refresh(); }
+      catch (e) { loginView("No se pudo entrar: " + e.message); }  // a CAPTCHA token works once: the new view gets a new one
     });
     app.replaceChildren(h("h1", {}, "Panel del estudio"), form);
+    mountCaptcha(captchaBox);
   }
 
   function render() {
