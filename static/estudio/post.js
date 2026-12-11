@@ -1,0 +1,84 @@
+// Post-session survey: steps. Content and answer keys in contenido.js.
+// seat: the participant's own seat; seats: all occupied seats of the session (own seat is left out of Parts 2–3).
+window.EstudioPost = function (thesisId, seat, seats) {
+  "use strict";
+  const S = window.ESTUDIO, P = S.post, T = S.text;
+  const statements = S.statements(thesisId);
+  const others = seats.filter((x) => x !== seat);
+  const stmtHead = (h, s) => h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text);
+  const seatHead = (h, x) => h("p", { class: "statement" }, P.seat(x));
+
+  // Seating plan as in the PDF: A at the top, then B..E clockwise. Own seat filled.
+  function seatMap() {
+    const NS = "http://www.w3.org/2000/svg";
+    const el = (tag, attrs, text) => {
+      const e = document.createElementNS(NS, tag);
+      for (const [k, v] of Object.entries(attrs)) e.setAttribute(k, v);
+      if (text) e.textContent = text;
+      return e;
+    };
+    const svg = el("svg", { viewBox: "0 0 180 170", width: "180", height: "170", role: "img", "aria-label": "Plano de asientos" });
+    svg.append(el("circle", { cx: 90, cy: 85, r: 62, fill: "none", stroke: "#c9d1db", "stroke-width": 1.5 }));
+    const angle = { A: 90, B: 18, C: -54, D: -126, E: 162 };
+    for (const x of S.SEATS) {
+      const a = (angle[x] * Math.PI) / 180, cx = 90 + 62 * Math.cos(a), cy = 85 - 62 * Math.sin(a);
+      const own = x === seat, present = seats.includes(x);
+      svg.append(el("circle", { cx, cy, r: 17, fill: own ? "#1e4e79" : "#fff",
+        stroke: present ? "#1e4e79" : "#c9d1db", "stroke-width": 2 }));
+      svg.append(el("text", { x: cx, y: cy + 5, "text-anchor": "middle", "font-size": 15, "font-weight": 700,
+        fill: own ? "#fff" : present ? "#1e4e79" : "#c9d1db" }, x));
+    }
+    return svg;
+  }
+
+  const intro = {
+    title: "Antes de comenzar",
+    body: (c) => [
+      c.h("p", {}, `Gracias por participar en el debate. Esta encuesta toma ${P.minutes}.`),
+      c.h("ul", { class: "plain" }, P.intro.map((t) => c.h("li", {}, t))),
+      c.h("div", { class: "card seatcard" }, seatMap(), c.h("p", {}, P.seatInfo(seat))),
+      c.h("div", { class: "nav" }, c.h("span"), c.h("button", { onclick: () => c.go(1) }, "Comenzar")),
+    ],
+  };
+
+  const steps = [
+    { title: "Tu opinión ahora", keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
+        c.h("p", {}, P.stanceIntro),
+        statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
+          c.scaleBlock(`stance_${s.id}`, c.range(-7, 7), c.range(-7, 7).map(c.signed), 0, s.text, T.stanceAnchors))),
+      ] },
+    { title: "¿Cambió tu opinión?", keys: () => statements.map((s) => `change_${s.id}`), body: (c) => [
+        c.h("p", {}, P.changeIntro),
+        statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
+          c.scaleBlock(`change_${s.id}`, c.range(0, 10), c.range(0, 10), null, s.text, P.changeAnchors))),
+        c.h("div", { class: "card" }, c.textArea("change_reason", P.changeReason, P.optional)),
+      ] },
+    { title: "Las otras personas", keys: () => others.map((x) => `others_stance_${x}`), body: (c) => [
+        c.h("p", {}, P.othersStanceIntro),
+        c.h("div", { class: "notice" }, c.h("strong", {}, "T. "), statements[0].text),
+        others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
+          c.scaleBlock(`others_stance_${x}`, c.range(-7, 7), c.range(-7, 7).map(c.signed), 0, P.seat(x),
+            T.stanceAnchors, null, { value: "na", label: P.cantTell }))),
+      ] },
+    { title: "Posición política de las otras personas", keys: () => others.map((x) => `others_lr_${x}`), body: (c) => [
+        c.h("p", {}, P.othersLrIntro),
+        others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
+          c.scaleBlock(`others_lr_${x}`, c.range(0, 10), c.range(0, 10).map(() => ""), 5, P.seat(x),
+            T.leftRightAnchors, null, { value: "na", label: P.cantTell }))),
+      ] },
+    { title: "Las otras personas y tú", keys: () => others.map((x) => `closeness_${x}`), body: (c) => [
+        c.h("p", {}, P.closenessIntro),
+        others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
+          c.scaleBlock(`closeness_${x}`, c.range(1, 7), c.range(1, 7), null, P.seat(x), P.closenessAnchors,
+            null, { value: "unknown", label: P.didNotKnow }))),
+      ] },
+    { title: "Para terminar", keys: () => ["naturalness"], body: (c) => [
+        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, P.naturalness),
+          c.choices("naturalness", S.options.naturalness)),
+        c.h("div", { class: "card" }, c.textArea("comments", P.comments, P.optional)),
+      ] },
+  ];
+
+  return { survey: "post", title: P.title, intro, steps, answerKeys: S.postAnswerKeys(thesisId), statements,
+    thanks: P.thanks, version: S.version.post, extra: { seat, seats } };
+};
