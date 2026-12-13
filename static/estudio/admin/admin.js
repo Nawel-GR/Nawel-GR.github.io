@@ -535,11 +535,11 @@
   const DEFAULT_TEMPLATES = {
     pre: { subject: "Estudio de debates en grupo: tu código para la encuesta",
       body: "Hola {nombre}:\n\nGracias por aceptar participar en el estudio de debates en grupo. Antes del debate te pedimos " +
-        "responder una encuesta breve (unos 10 minutos).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
+        "responder una encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
         "El código es personal: por favor no lo compartas. Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
     post: { subject: "Estudio de debates en grupo: encuesta final",
       body: "Hola {nombre}:\n\nGracias por participar en el debate del {fecha}. Para terminar, te pedimos responder una " +
-        "última encuesta breve (unos 5 minutos).\n\n1. Entra a {enlace}\n2. Escribe el mismo código de la primera encuesta: {codigo}\n\n" +
+        "última encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe el mismo código de la primera encuesta: {codigo}\n\n" +
         "Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
   };
   const PLACEHOLDERS = [["{nombre}", "nombre de la persona (si no hay, se omite)"], ["{codigo}", "su código de acceso"],

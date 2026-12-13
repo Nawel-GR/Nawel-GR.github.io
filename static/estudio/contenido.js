@@ -69,7 +69,7 @@ window.ESTUDIO = (function () {
   // Post-session survey text. Source: ~/Doctorado/ICMI/surveys/post_session_survey.md (approved 2026-12-10).
   const post = {
     title: "Encuesta posterior al debate",
-    minutes: "entre 5 y 10 minutos",
+    minutes: "entre 15 y 20 minutos",
     intro: [
       "Responde lo que piensas ahora. No intentes recordar lo que respondiste en la primera encuesta.",
       "No hay respuestas correctas ni incorrectas.",
@@ -99,7 +99,7 @@ window.ESTUDIO = (function () {
   const text = {
     title: "Encuesta previa al debate",
     study: "Estudio de debates en grupo",
-    minutes: "unos 10 minutos",
+    minutes: "entre 15 y 20 minutos",
     intro: [
       "No hay respuestas correctas ni incorrectas. Queremos saber lo que piensas.",
       "Tus respuestas son confidenciales. Se guardan con un código de participante, nunca con tu nombre.",
