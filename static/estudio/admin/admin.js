@@ -654,7 +654,7 @@
     const log = D.emails.slice(0, 200);
     return [
       D.needsSetup ? h("div", { class: "notice err" }, "Falta ejecutar phase2.sql en Supabase: las plantillas no se pueden guardar todavía.") : null,
-      mail.configured ? h("div", { class: "notice ok" }, `Envío automático activo, desde ${mail.from}. Las respuestas llegan a argumentationStudy@nawel.cl.`)
+      mail.configured ? h("div", { class: "notice ok" }, `Envío automático activo, desde ${mail.from}. Las respuestas llegan a argumentation.study@nawel.cl.`)
         : h("div", { class: "notice" }, "Envío automático sin configurar todavía. Mientras tanto, en Participantes y Sesiones usa «Abrir en mi correo» " +
           "o «Copiar texto», y después «Marcar enviado»."),
       h("p", { class: "small muted" }, "Campos que se reemplazan solos: ", PLACEHOLDERS.flatMap(([k, d], i) => [i ? " · " : "", h("code", {}, k), ` ${d}`])),
