@@ -8,5 +8,5 @@ window.ESTUDIO_CONFIG = {
   // Cloudflare Turnstile site key. On localhost, Cloudflare's test key (always passes); it only works while the
   // TURNSTILE_SECRET of the estudio-login function is the matching test secret.
   turnstileSiteKey: /^(localhost|127\.0\.0\.1)$/.test(location.hostname) ? "1x00000000000000000000AA" : "0x4AAAAAAGrM0cazs3TzuG93",
-  fastSeconds: { pre: 180, post: 120 },  // the panel flags answers sent faster than this
+  fastSeconds: { pre: 360, post: 300 },  // the panel flags answers sent faster than this
 };

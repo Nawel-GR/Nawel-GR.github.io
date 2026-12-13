@@ -11,7 +11,7 @@
   const SKEY = "estudio-admin-session";
   const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
   const SEATS = S.SEATS;
-  const FAST = Object.assign({ pre: 180, post: 120 }, C.fastSeconds || {});
+  const FAST = Object.assign({ pre: 360, post: 300 }, C.fastSeconds || {});
   const studyLink = `${location.origin}${location.pathname.replace(/admin\/?(index\.html)?$/, "")}`;
 
   const fmt = (t) => (t ? new Date(t).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—");
