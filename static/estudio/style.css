@@ -59,6 +59,18 @@ input[type=text], input[type=number], input[type=email], input[type=password], i
   width: 100%; font: inherit; padding: 9px 10px; border: 1px solid var(--rule); border-radius: 8px; background: #fff; }
 input:focus, select:focus, textarea:focus { outline: 2px solid #93b4d6; border-color: var(--accent); }
 
+.qn { display: inline-block; margin-right: 8px; padding: 0 7px; border-radius: 6px; background: var(--accent-soft);
+  color: var(--accent); font-size: .85rem; font-weight: 700; }
+.choice .hint { color: var(--muted); font-size: .9rem; }
+.choice .hint::before { content: " · "; }
+
+/* Ranking: places 1, 2, 3 given by clicking */
+button.choice.rank { width: 100%; text-align: left; color: var(--ink); border-color: var(--rule); background: #fff; }
+button.choice.rank.on { border-color: var(--accent); background: var(--accent-soft); }
+.rank .place { flex: 0 0 28px; height: 28px; border: 1.5px solid var(--rule); border-radius: 50%; background: #fff;
+  display: flex; align-items: center; justify-content: center; font-weight: 700; }
+.rank.on .place { background: var(--accent); border-color: var(--accent); color: #fff; }
+
 /* Buttons */
 .nav { display: flex; justify-content: space-between; gap: 12px; margin-top: 20px; }
 button { font: inherit; padding: 10px 18px; border-radius: 8px; border: 1px solid var(--accent);

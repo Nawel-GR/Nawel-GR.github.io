@@ -755,6 +755,13 @@
     const o = S.options.gender.find(([v]) => v === g);
     return o ? o[1] : g || "—";
   };
+  // Closest of the ranked political positions.
+  const positionTxt = (code) => {
+    const v = ans(code, "pol_rank_1");
+    if (v === "na") return "Prefiere no decir";
+    const o = S.options.positions.find(([x]) => x === v);
+    return o ? o[1] : v || "—";
+  };
   function hist(values, domain, mid) {
     const counts = domain.map((v) => values.filter((x) => x === v).length), max = Math.max(1, ...counts);
     return h("div", { class: "hist", title: domain.map((v, i) => `${v}: ${counts[i]}`).join(" · ") },
@@ -795,14 +802,15 @@
     const genders = {};
     for (const p of done) { const g = genderTxt(p.participant_code); genders[g] = (genders[g] || 0) + 1; }
     const ages = done.map((p) => numOr(ans(p.participant_code, "age"))).filter((x) => x != null);
-    const lr = done.map((p) => numOr(ans(p.participant_code, "left_right"))).filter((x) => x != null);
-    const lrNa = done.length - lr.length;
+    const firsts = {};  // closest political position
+    for (const p of done) { const x = positionTxt(p.participant_code); firsts[x] = (firsts[x] || 0) + 1; }
 
     const cols = [["code", "Participante"]].concat(stm.map((s) => [`stance_${s.id}`, s.id === "T" ? "T" : `C${s.id}`]),
       [["sure_T", "Seg. T"], ["important_T", "Imp. T"], ["familiarity", "Cercanía"], ["gender", "Género"], ["age", "Edad"],
-        ["left_right", "Izq–der"], ["duration", "Tiempo"], ["session", "Sesión"]]);
+        ["position", "Posición política"], ["duration", "Tiempo"], ["session", "Sesión"]]);
     const value = (p, k) => {
       if (k === "code") return p.participant_code;
+      if (k === "position") return positionTxt(p.participant_code);
       if (k === "gender") return genderTxt(p.participant_code);
       if (k === "duration") return resp(p.participant_code, "pre").duration_s;
       if (k === "session") { const s = sessionOf(p.session_id); return s ? s.label : ""; }
@@ -824,7 +832,7 @@
         h("div", { class: "card" }, h("strong", {}, "Quiénes respondieron"),
           h("p", { class: "small" }, "Género: ", Object.entries(genders).map(([g, n]) => `${g} ${n}`).join(" · ")),
           h("p", { class: "small" }, ages.length ? `Edad: ${Math.min(...ages)}–${Math.max(...ages)} años · media ${Math.round(ages.reduce((s, a) => s + a, 0) / ages.length)}` : "Edad: —"),
-          h("div", { class: "small" }, "Izquierda (0) – derecha (10)", lrNa ? ` · ${lrNa} prefirieron no decir` : "", hist(lr, EstudioEngine.range(0, 10), 5))),
+          h("p", { class: "small" }, "Posición política más cercana: ", Object.entries(firsts).sort((a, b) => b[1] - a[1]).map(([x, n]) => `${x} ${n}`).join(" · "))),
         h("div", { style: "overflow-x:auto" }, h("table", { class: "compact" }, h("thead", {}, h("tr", {}, head, h("th", {}, ""))),
           h("tbody", {}, rows.map((p) => h("tr", {}, cols.map(([k]) => {
             const v = value(p, k);
@@ -847,7 +855,7 @@
   function personOf(p, claimIds) {
     const r = resp(p.participant_code, "pre");
     return { code: p.participant_code, stance: Object.fromEntries(["T"].concat(claimIds).map((id) => [id, numOr(ans(p.participant_code, `stance_${id}`))])),
-      gender: ans(p.participant_code, "gender"), age: numOr(ans(p.participant_code, "age")), lr: numOr(ans(p.participant_code, "left_right")),
+      gender: ans(p.participant_code, "gender"), age: numOr(ans(p.participant_code, "age")), position: positionTxt(p.participant_code),
       fast: r.duration_s != null && r.duration_s < FAST.pre };
   }
   function groupsView() {
@@ -873,7 +881,7 @@
         h("label", { class: "small", for: "grfast", style: "flex:0 1 auto" }, exclude, " Dejar fuera las pres rápidas"), h("span", { style: "flex:0 0 auto" }, suggestBtn)),
       h("p", { class: "small muted" }, `${pool.length} personas con pre y sin sesión → ${k} grupo(s) de 5 y ${pool.length - 5 * k} en reserva. ` +
         "Criterios: postura sobre la tesis (a favor y en contra, ojalá 3–2), ningún claim sin desacuerdo, géneros mezclados y edades parecidas al total. " +
-        "La posición izquierda–derecha se muestra pero no se usa."),
+        "La posición política se muestra pero no se usa."),
     ];
     if (!draft || draft.thesis !== grThesis) return top.concat(k === 0 ? h("p", { class: "muted" }, "Hacen falta al menos 5 personas disponibles.") : []);
 
@@ -903,10 +911,10 @@
         h("td", { class: "claims" }, claimIds.map((id) => stanceCell(x.stance[id]))),
         h("td", { class: "small" }, x.gender === "describe" ? genderTxt(code) : GENDER_SHORT[x.gender] || "—"),
         h("td", { class: "small" }, x.age == null ? "—" : String(x.age)),
-        h("td", { class: "small" }, x.lr == null ? "—" : String(x.lr)), h("td", {}, sel));
+        h("td", { class: "small" }, x.position), h("td", {}, sel));
     };
     const memberTable = (codes, where) => h("table", { class: "compact" },
-      h("thead", {}, h("tr", {}, ["", "T", "Claims " + claimIds.join(" "), "Género", "Edad", "Izq–der", ""].map((t) => h("th", {}, t)))),
+      h("thead", {}, h("tr", {}, ["", "T", "Claims " + claimIds.join(" "), "Género", "Edad", "Posición", ""].map((t) => h("th", {}, t)))),
       h("tbody", {}, codes.map((c) => memberRow(c, where))));
     const cards = draft.groups.map((codes, i) => {
       const people = codes.map((c) => byCode[c]);

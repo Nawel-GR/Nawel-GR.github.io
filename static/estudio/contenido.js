@@ -40,13 +40,22 @@ window.ESTUDIO = (function () {
   }
 
   const options = {
-    familiarity: [[1, "Nunca"], [2, "Un poco"], [3, "Algo"], [4, "Bastante"], [5, "Mucho"]],
+    familiarity: [[1, "Nunca"], [2, "Un poco", "alguna vez al año"], [3, "Algo", "todos los meses"],
+      [4, "Bastante", "varias veces al mes"], [5, "Mucho", "todas las semanas"]],
     gender: [["mujer", "Mujer"], ["hombre", "Hombre"], ["no_binario", "No binario"],
       ["describe", "Prefiero describirlo:"], ["na", "Prefiero no decir"]],
     education: [["media", "Educación media"], ["tecnica", "Técnico-profesional"],
       ["pregrado", "Universitaria (pregrado)"], ["magister", "Magíster"], ["doctorado", "Doctorado"]],
-    // 1 = very interested ... 4 = not at all (ESS coding)
-    interest: [[1, "Mucho"], [2, "Bastante"], [3, "Poco"], [4, "Nada"]],
+    // Political positions to rank: value, label, hint. Same order in every language (alphabetical in Spanish).
+    positions: [
+      ["centrismo", "Centrismo", "entre la izquierda y la derecha"],
+      ["conservadurismo", "Conservadurismo", "tradición, orden y cambios graduales"],
+      ["ecologismo", "Ecologismo", "el medioambiente como prioridad"],
+      ["liberalismo", "Liberalismo", "libertades individuales y libre mercado"],
+      ["nacionalismo", "Nacionalismo", "la nación y su identidad primero"],
+      ["socialdemocracia", "Socialdemocracia", "economía de mercado con un Estado de bienestar fuerte"],
+      ["socialismo", "Socialismo", "propiedad colectiva y menos desigualdad"],
+    ],
     // Post-session 4a
     naturalness: [[1, "Nada natural"], [2, "Un poco"], [3, "Algo"], [4, "Bastante"], [5, "Completamente natural"]],
   };
@@ -58,8 +67,9 @@ window.ESTUDIO = (function () {
     return ["consent"]
       .concat(ids.map((i) => `stance_${i}`))
       .concat(ids.flatMap((i) => [`sure_${i}`, `important_${i}`]))
-      .concat(["familiarity", "age", "gender", "gender_text", "birth_country", "residence_country",
-        "native_languages", "education", "occupation", "left_right", "pol_interest"]);
+      .concat(["familiarity", "familiarity_text", "age", "gender", "gender_text", "birth_country", "residence_country",
+        "native_languages", "education", "occupation",
+        "pol_rank_1", "pol_rank_2", "pol_rank_3", "pol_other", "pol_interest"]);
   }
 
   // Post-session CSV columns, in order. Seat columns always cover A–E (the participant's own seat stays empty).
@@ -139,8 +149,13 @@ window.ESTUDIO = (function () {
     nativeLanguages: "Lengua(s) materna(s)",
     education: "Máximo nivel educacional completado",
     occupation: "Ocupación actual o área de estudio",
-    leftRight: "En política, a veces se habla de “izquierda” y “derecha”. ¿Dónde te ubicarías en esta escala? " +
-      "Marca una casilla.",
+    familiarityText: "Si quieres, cuéntanos más sobre tu cercanía con este tema.",
+    optional: "(opcional)",
+    positions: "¿Qué posiciones políticas sientes más cercanas? Ordena las 3 primeras, donde 1 es la más cercana.",
+    positionsHelp: "Es posible que tu posición personal no esté en la lista. Aun así, elige y ordena las 3 que sientas más cercanas. Toca una opción para darle el siguiente lugar, y tócala de nuevo para quitarla.",
+    positionsMissing: "Ordena 3 posiciones políticas o elige “Prefiero no decir”.",
+    positionOther: "Si te identificas con una posición que no está en la lista, escríbela aquí.",
+    interestAnchors: ["Nada", "Ni poco ni mucho", "Mucho"],
     leftRightAnchors: ["Extrema izquierda", "Centro", "Extrema derecha"],
     preferNot: "Prefiero no decir",
     interest: "¿Cuánto te interesa la política?",
@@ -160,6 +175,7 @@ window.ESTUDIO = (function () {
       "ni cambiar tus respuestas."],
     noBackShort: "Revisa tus respuestas: no podrás volver a esta página.",
     start: "Comenzar",
+    qnum: (n) => `P${n}`,
     next: "Siguiente",
     step: (i, n) => `Paso ${i} de ${n}`,
     missing: "Responde todas las preguntas para continuar. Las que faltan están marcadas.",

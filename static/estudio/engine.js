@@ -46,11 +46,11 @@ window.EstudioEngine = (function () {
     }
     function choices(key, options, extra) {
       const wrap = h("div", { role: "radiogroup", "data-key": key });
-      for (const [v, label] of options) {
+      for (const [v, label, hint] of options) {
         const input = h("input", { type: "radio", name: key, value: String(v) });
         if (A()[key] === v) input.checked = true;
         input.addEventListener("change", () => { set(key, v); wrap.classList.remove("missing"); });
-        wrap.append(h("label", { class: "choice" }, input, h("span", {}, label)));
+        wrap.append(h("label", { class: "choice" }, input, h("span", {}, label, hint ? h("span", { class: "hint" }, hint) : null)));
         if (extra && extra.after === v) wrap.append(extra.el);
       }
       return wrap;
@@ -72,8 +72,47 @@ window.EstudioEngine = (function () {
       area.addEventListener("input", () => { area.classList.remove("missing"); set(key, area.value.trim() || null); });
       return h("div", { class: "field" }, h("label", { for: key }, label, note ? h("span", { class: "muted" }, " " + note) : null), area);
     }
-    return { h, A, set, go, scale, scaleBlock, anchors, choices, textField, textArea, range, signed };
+    // Ranking of the n closest options: click to give the next place, click again to take it out (the rest move up).
+    // Stored as <key>_1 .. <key>_n; na: { value, label } answers instead of ranking (stored in <key>_1).
+    // options: [value, label, hint]
+    function ranking(key, options, n, na) {
+      const places = Array.from({ length: n }, (_, i) => `${key}_${i + 1}`);
+      const chosen = () => places.map((k) => A()[k]).filter((v) => v != null && v !== na.value);
+      const store = (list) => places.forEach((k, i) => set(k, list[i] == null ? null : list[i]));
+      const wrap = h("div", { class: "ranking", role: "group", "data-key": key });
+      const rows = options.map(([v, label, hint]) => {
+        const place = h("span", { class: "place" });
+        const row = h("button", { type: "button", class: "choice rank", "data-value": v, onclick: () => {
+          const list = chosen();
+          if (list.includes(v)) store(list.filter((x) => x !== v));
+          else if (list.length < n) store(list.concat(v));
+          update();
+        } }, place, h("span", {}, label, hint ? h("span", { class: "hint" }, hint) : null));
+        return { v, row, place };
+      });
+      const naInput = h("input", { type: "checkbox" });
+      naInput.addEventListener("change", () => { store(naInput.checked ? [na.value] : []); update(); });
+      function update() {
+        const list = chosen();
+        naInput.checked = A()[places[0]] === na.value;
+        wrap.classList.remove("missing");
+        for (const { v, row, place } of rows) {
+          const i = list.indexOf(v);
+          place.textContent = i >= 0 ? String(i + 1) : "";
+          row.classList.toggle("on", i >= 0);
+          row.setAttribute("aria-pressed", String(i >= 0));
+          row.disabled = i < 0 && list.length >= n;
+        }
+      }
+      wrap.append(...rows.map((r) => r.row), h("label", { class: "choice extra" }, naInput, h("span", {}, na.label)));
+      update();
+      return wrap;
+    }
+    return { h, A, set, go, scale, scaleBlock, anchors, choices, ranking, textField, textArea, range, signed };
   }
+
+  // Question number, shown before every question ("P1", "Q1").
+  const qn = (ui, n) => h("span", { class: "qn" }, ui.qnum(n));
 
   // Notice of the first page: take your time, no going back.
   const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1]);
@@ -214,5 +253,5 @@ window.EstudioEngine = (function () {
         h("button", { disabled: true }, ui.next)) : null)));
   }
 
-  return { h, range, signed, noBackNotice, createSurvey, renderAll };
+  return { h, range, signed, qn, noBackNotice, createSurvey, renderAll };
 })();

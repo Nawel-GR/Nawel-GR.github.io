@@ -3,7 +3,7 @@
 //   1. stance on the thesis (T): each group mixes for and against, as even as possible (3–2); neutrals (0) fill in;
 //   2. stance on the claims: in no claim do all members agree (someone for and someone against);
 //   3. gender and age: genders mixed in each group, and each group's age close to the overall age.
-// Left–right position is shown in the panel but not used. The search is deterministic: the same people give
+// The political position is shown in the panel but not used. The search is deterministic: the same people give
 // the same groups. Pure functions, no DOM: also runs under node for tests.
 (function (root) {
   "use strict";
