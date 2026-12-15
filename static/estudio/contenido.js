@@ -56,8 +56,6 @@ window.ESTUDIO = (function () {
       ["socialdemocracia", "Socialdemocracia", "economía de mercado con un Estado de bienestar fuerte"],
       ["socialismo", "Socialismo", "propiedad colectiva y menos desigualdad"],
     ],
-    // Post-session 4a
-    naturalness: [[1, "Nada natural"], [2, "Un poco"], [3, "Algo"], [4, "Bastante"], [5, "Completamente natural"]],
   };
   const SEATS = ["A", "B", "C", "D", "E"];
 
@@ -123,6 +121,7 @@ window.ESTUDIO = (function () {
     closenessAnchors: ["Nada cercana", "Muy cercana"],
     didNotKnow: "No la conocía antes de hoy",
     naturalness: "¿Qué tan natural se sintió el debate, considerando las cámaras y los micrófonos?",
+    naturalnessAnchors: ["Nada natural", "Completamente natural"],
     unsaid: "¿Sientes que algún argumento no se dijo en el debate? Si es así, ¿cuál? ¿Querías decirlo tú? ¿Por qué no lo hiciste?",
     comments: "¿Hay algo más que quieras contarnos sobre el debate?",
     thanks: "¡Gracias por tu participación!",

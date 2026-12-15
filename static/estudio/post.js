@@ -72,12 +72,12 @@ window.EstudioPost = function (thesisId, seat, seats, lang) {
     { id: "closeness", title: P.parts[2], sub: P.steps.closeness, keys: () => others.map((x) => `closeness_${x}`), body: (c) => [
         c.h("p", {}, P.closenessIntro),
         others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
-          c.scaleBlock(`closeness_${x}`, c.range(1, 7), c.range(1, 7), null, P.seat(x), P.closenessAnchors,
-            null, { value: "unknown", label: P.didNotKnow }))),
+          c.scaleBlock(`closeness_${x}`, c.range(1, 5), c.range(1, 5), null, P.seat(x), P.closenessAnchors,
+            "stance", { value: "unknown", label: P.didNotKnow }))),
       ] },
     { id: "end", title: P.parts[3], keys: () => ["naturalness"], body: (c) => [
         c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q("4a"), P.naturalness),
-          c.choices("naturalness", S.options.naturalness)),
+          c.scaleBlock("naturalness", c.range(1, 5), c.range(1, 5), null, P.naturalness, P.naturalnessAnchors, "stance")),
         c.h("div", { class: "card" }, c.textArea("unsaid_argument", [Q("4b"), P.unsaid], P.optional)),
         c.h("div", { class: "card" }, c.textArea("comments", [Q("4c"), P.comments], P.optional)),
       ] },

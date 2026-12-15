@@ -38,7 +38,6 @@ window.ESTUDIO.add("fr", {
       ["socialdemocracia", "Social-démocratie", "économie de marché avec un État-providence fort"],
       ["socialismo", "Socialisme", "propriété collective et moins d’inégalités"],
     ],
-    naturalness: [[1, "Pas du tout naturel"], [2, "Un peu"], [3, "Moyennement"], [4, "Assez"], [5, "Tout à fait naturel"]],
   },
   text: {
     title: "Questionnaire avant le débat",
@@ -135,6 +134,7 @@ window.ESTUDIO.add("fr", {
     closenessAnchors: ["Pas du tout proche", "Très proche"],
     didNotKnow: "Je ne connaissais pas cette personne avant aujourd’hui",
     naturalness: "À quel point le débat vous a-t-il semblé naturel, compte tenu des caméras et des microphones ?",
+    naturalnessAnchors: ["Pas du tout naturel", "Tout à fait naturel"],
     unsaid: "Avez-vous le sentiment qu’un argument n’a pas été avancé pendant le débat ? Si oui, lequel ? Vouliez-vous l’avancer vous-même ? Pourquoi ne l’avez-vous pas fait ?",
     comments: "Souhaitez-vous ajouter autre chose à propos du débat ?",
     thanks: "Merci de votre participation !",

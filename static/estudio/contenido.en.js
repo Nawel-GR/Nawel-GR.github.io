@@ -38,7 +38,6 @@ window.ESTUDIO.add("en", {
       ["socialdemocracia", "Social democracy", "market economy with a strong welfare state"],
       ["socialismo", "Socialism", "collective ownership and less inequality"],
     ],
-    naturalness: [[1, "Not at all natural"], [2, "A little"], [3, "Somewhat"], [4, "Quite"], [5, "Completely natural"]],
   },
   text: {
     title: "Pre-debate survey",
@@ -135,6 +134,7 @@ window.ESTUDIO.add("en", {
     closenessAnchors: ["Not close at all", "Very close"],
     didNotKnow: "I did not know them before today",
     naturalness: "How natural did the debate feel, given the cameras and microphones?",
+    naturalnessAnchors: ["Not at all natural", "Completely natural"],
     unsaid: "Do you feel that some argument was not made in the debate? If so, which one? Did you want to make it yourself? Why didn’t you?",
     comments: "Is there anything else you would like to tell us about the debate?",
     thanks: "Thank you for your participation!",
