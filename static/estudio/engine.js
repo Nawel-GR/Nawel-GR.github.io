@@ -79,7 +79,7 @@ window.EstudioEngine = (function () {
   const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1]);
 
   // opts: { app, title, ui (texts), lang, banner(isIntro), steps, answerKeys, storeKey, intro (first step, with its own
-  //         start button), onSubmit(payload) -> Promise, onDone() }
+  //         start button), onSubmit(payload) -> Promise, onDone(), onExpired() }
   // A step: { id, title, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
   function createSurvey(opts) {
     const app = opts.app, ui = opts.ui;
@@ -189,12 +189,10 @@ window.EstudioEngine = (function () {
         opts.onDone();
       } catch (e) {
         if (/already_submitted/.test(e.message)) { clear(); return opts.onDone("already"); }
+        if (/invalid_session/.test(e.message)) { save(); return opts.onExpired(); }  // sign in again; the answers are kept
         btn.disabled = false;
         btn.textContent = ui.send;
-        const box = document.getElementById("send-error");
-        const expired = /invalid_session/.test(e.message);
-        box.replaceChildren(h("div", { class: "notice err" }, expired
-          ? ui.expiredKept : ui.sendFailed));
+        document.getElementById("send-error").replaceChildren(h("div", { class: "notice err" }, ui.sendFailed));
       }
     }
 

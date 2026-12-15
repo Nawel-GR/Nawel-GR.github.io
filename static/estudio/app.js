@@ -132,11 +132,20 @@
       withExit ? h("button", { class: "link small", onclick: () => logout() }, ui.exit) : null));
   const timeOf = (iso) => new Date(iso).toLocaleTimeString(ui.locale, { hour: "2-digit", minute: "2-digit" });
 
-  async function logout(note) {
+  // Drafts: answers not sent yet. They belong to the first 4 characters of the code that started them.
+  const OKEY = "estudio-owner";
+  const isDraft = (k) => /^estudio-(pre|post)-/.test(k);
+  const hasDraft = () => Object.keys(sessionStorage).some(isDraft);
+  // Signing out clears everything. An expired session keeps the drafts for the same person to sign in again;
+  // signing in with another code deletes them.
+  async function logout(note, keepDrafts) {
     clearTimeout(logoutTimer);
     if (token) await api.logout();
     token = null;
-    for (const k of Object.keys(sessionStorage)) if (k.startsWith("estudio-") && k !== "estudio-demo-db") sessionStorage.removeItem(k);
+    for (const k of Object.keys(sessionStorage)) {
+      if (!k.startsWith("estudio-") || k === "estudio-demo-db" || (keepDrafts && (isDraft(k) || k === OKEY))) continue;
+      sessionStorage.removeItem(k);
+    }
     useLang(linkLang());
     loginScreen(note);
   }
@@ -194,6 +203,9 @@
       btn.disabled = false;
       if (res.ok) {
         token = res.token;
+        const owner = code.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 4);
+        if (sessionStorage.getItem(OKEY) !== owner) Object.keys(sessionStorage).filter(isDraft).forEach((k) => sessionStorage.removeItem(k));
+        sessionStorage.setItem(OKEY, owner);
         sessionStorage.setItem(TKEY, token);
         return home();
       }
@@ -211,6 +223,8 @@
     input.focus();
   }
 
+  const expired = () => logout(hasDraft() ? ui.expiredKept : ui.expired, true);
+
   async function home() {
     clearTimeout(logoutTimer);
     app.replaceChildren(topbar(true), h("p", { class: "muted" }, ui.loading));
@@ -220,7 +234,7 @@
       return app.replaceChildren(topbar(true),
         h("div", { class: "notice err" }, ui.homeFailed));
     }
-    if (!st) return logout(ui.expired);
+    if (!st) return expired();
     useLang(linkLang() || st.lang);
     if (!S.theses[st.thesis_id]) {
       return app.replaceChildren(topbar(true), h("div", { class: "notice err" }, ui.badThesis));
@@ -247,6 +261,7 @@
       answerKeys: def.answerKeys, storeKey,
       onSubmit: (payload) => api.submit(kind, Object.assign({ survey_version: def.version, thesis_id: st.thesis_id,
         statements: def.statements }, def.extra || {}, payload)),
+      onExpired: expired,
       onDone: (already) => thanks(already ? ui.already : def.thanks),
     });
   }
