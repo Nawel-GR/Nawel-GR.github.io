@@ -12,7 +12,7 @@
   const num = (v) => (v === null || v === undefined || v === "" || v === "na" ? null : Number(v));
   const sign = (v) => (v == null ? null : v > 0 ? 1 : v < 0 ? -1 : 0);
 
-  // person: { code, stance: {T: -7..7, "1": …}, gender, age }
+  // person: { code, stance: {T: -2..2, "1": …}, gender, age }
   function stats(people) {
     const ages = people.map((p) => num(p.age)).filter((a) => a != null);
     const mean = ages.length ? ages.reduce((s, a) => s + a, 0) / ages.length : null;

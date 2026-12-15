@@ -1,8 +1,8 @@
-// Post-session survey: steps. Content and answer keys in contenido.js.
+// Post-session survey: steps, in one language. Content and answer keys in contenido.js (and .en.js, .fr.js).
 // seat: the participant's own seat; seats: all occupied seats of the session (own seat is left out of Parts 2–3).
-window.EstudioPost = function (thesisId, seat, seats) {
+window.EstudioPost = function (thesisId, seat, seats, lang) {
   "use strict";
-  const S = window.ESTUDIO, P = S.post, T = S.text;
+  const S = window.ESTUDIO.in(lang), P = S.post, T = S.text, ui = S.ui, M = S.STANCE_MAX;
   const statements = S.statements(thesisId);
   const others = seats.filter((x) => x !== seat);
   const stmtHead = (h, s) => h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text);
@@ -17,7 +17,7 @@ window.EstudioPost = function (thesisId, seat, seats) {
       if (text) e.textContent = text;
       return e;
     };
-    const svg = el("svg", { viewBox: "0 0 180 170", width: "180", height: "170", role: "img", "aria-label": "Plano de asientos" });
+    const svg = el("svg", { viewBox: "0 0 180 170", width: "180", height: "170", role: "img", "aria-label": P.seatMap });
     svg.append(el("circle", { cx: 90, cy: 85, r: 62, fill: "none", stroke: "#c9d1db", "stroke-width": 1.5 }));
     const angle = { A: 90, B: 18, C: -54, D: -126, E: 162 };
     for (const x of S.SEATS) {
@@ -32,53 +32,54 @@ window.EstudioPost = function (thesisId, seat, seats) {
   }
 
   const intro = {
-    title: "Antes de comenzar",
+    id: "intro", title: P.steps.intro,
     body: (c) => [
-      c.h("p", {}, `Gracias por participar en el debate. Esta encuesta toma ${P.minutes}.`),
+      c.h("p", {}, P.welcome(P.minutes)),
+      window.EstudioEngine.noBackNotice(ui),
       c.h("ul", { class: "plain" }, P.intro.map((t) => c.h("li", {}, t))),
       c.h("div", { class: "card seatcard" }, seatMap(), c.h("p", {}, P.seatInfo(seat))),
-      c.h("div", { class: "nav" }, c.h("span"), c.h("button", { onclick: () => c.go(1) }, "Comenzar")),
+      c.h("div", { class: "nav" }, c.h("span"), c.h("button", { onclick: () => c.go(1) }, ui.start)),
     ],
   };
 
   const steps = [
-    { title: "Tu opinión ahora", keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
+    { id: "stance", title: P.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
         c.h("p", {}, P.stanceIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
-          c.scaleBlock(`stance_${s.id}`, c.range(-7, 7), c.range(-7, 7).map(c.signed), 0, s.text, T.stanceAnchors))),
+          c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors, "stance"))),
       ] },
-    { title: "¿Cambió tu opinión?", keys: () => statements.map((s) => `change_${s.id}`), body: (c) => [
+    { id: "change", title: P.steps.change, keys: () => statements.map((s) => `change_${s.id}`), body: (c) => [
         c.h("p", {}, P.changeIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
           c.scaleBlock(`change_${s.id}`, c.range(0, 10), c.range(0, 10), null, s.text, P.changeAnchors))),
         c.h("div", { class: "card" }, c.textArea("change_reason", P.changeReason, P.optional)),
       ] },
-    { title: "Las otras personas", keys: () => others.map((x) => `others_stance_${x}`), body: (c) => [
+    { id: "others_stance", title: P.steps.others_stance, keys: () => others.map((x) => `others_stance_${x}`), body: (c) => [
         c.h("p", {}, P.othersStanceIntro),
         c.h("div", { class: "notice" }, c.h("strong", {}, "T. "), statements[0].text),
         others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
-          c.scaleBlock(`others_stance_${x}`, c.range(-7, 7), c.range(-7, 7).map(c.signed), 0, P.seat(x),
-            T.stanceAnchors, null, { value: "na", label: P.cantTell }))),
+          c.scaleBlock(`others_stance_${x}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, P.seat(x),
+            T.stanceAnchors, "stance", { value: "na", label: P.cantTell }))),
       ] },
-    { title: "Posición política de las otras personas", keys: () => others.map((x) => `others_lr_${x}`), body: (c) => [
+    { id: "others_lr", title: P.steps.others_lr, keys: () => others.map((x) => `others_lr_${x}`), body: (c) => [
         c.h("p", {}, P.othersLrIntro),
         others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
           c.scaleBlock(`others_lr_${x}`, c.range(0, 10), c.range(0, 10).map(() => ""), 5, P.seat(x),
             T.leftRightAnchors, null, { value: "na", label: P.cantTell }))),
       ] },
-    { title: "Las otras personas y tú", keys: () => others.map((x) => `closeness_${x}`), body: (c) => [
+    { id: "closeness", title: P.steps.closeness, keys: () => others.map((x) => `closeness_${x}`), body: (c) => [
         c.h("p", {}, P.closenessIntro),
         others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
           c.scaleBlock(`closeness_${x}`, c.range(1, 7), c.range(1, 7), null, P.seat(x), P.closenessAnchors,
             null, { value: "unknown", label: P.didNotKnow }))),
       ] },
-    { title: "Para terminar", keys: () => ["naturalness"], body: (c) => [
+    { id: "end", title: P.steps.end, keys: () => ["naturalness"], body: (c) => [
         c.h("div", { class: "card" }, c.h("p", { class: "statement" }, P.naturalness),
           c.choices("naturalness", S.options.naturalness)),
         c.h("div", { class: "card" }, c.textArea("comments", P.comments, P.optional)),
       ] },
   ];
 
-  return { survey: "post", title: P.title, intro, steps, answerKeys: S.postAnswerKeys(thesisId), statements,
+  return { survey: "post", lang: S.lang, ui, title: P.title, intro, steps, answerKeys: S.postAnswerKeys(thesisId), statements,
     thanks: P.thanks, version: S.version.post, extra: { seat, seats } };
 };

@@ -1,6 +1,7 @@
 // Research team panel (/estudio/admin/): participants, contacts and access codes, e-mails (templates, manual or
 // automatic sending through the estudio-email function), all pre-session answers per thesis, debate group formation
-// (grupos.js), sessions and seats (opening the post-session survey), lockouts, answers and export.
+// (grupos.js), sessions and seats (opening the post-session survey), lockouts, answers and export, and a preview of
+// both surveys for every thesis and language. The panel is in Spanish; surveys and e-mails follow each person's language.
 // Only e-mails in the admins table can read anything.
 (function () {
   "use strict";
@@ -57,6 +58,7 @@
   let partThesis = "", partStatus = "all", editing = null;           // Participantes
   let preThesis = null, preSort = { key: "code", dir: 1 };          // Pre
   let grThesis = null, grExcludeFast = false, draft = null;          // Grupos (draft kept until saved or reload)
+  let pv = { thesis: Object.keys(S.theses)[0], survey: "pre", lang: "es" };  // Vista previa
   let mail = { checked: false, configured: false, from: "" };       // automatic sending (estudio-email)
   const openMails = new Set();
   async function load() {
@@ -142,8 +144,8 @@
   function render() {
     const locks = lockRows().length;
     const tabs = [["participants", "Participantes"], ["pre", "Pre por tesis"], ["groups", "Grupos"], ["sessions", "Sesiones"],
-      ["emails", "Correos"], ["locks", `Bloqueos${locks ? ` (${locks})` : ""}`], ["responses", "Respuestas"]];
-    const body = { participants: participantsView, pre: preView, groups: groupsView, sessions: sessionsView, emails: emailsView,
+      ["emails", "Correos"], ["preview", "Vista previa"], ["locks", `Bloqueos${locks ? ` (${locks})` : ""}`], ["responses", "Respuestas"]];
+    const body = { participants: participantsView, pre: preView, groups: groupsView, sessions: sessionsView, emails: emailsView, preview: previewView,
       locks: locksView, responses: responsesView }[tab]();
     app.replaceChildren(
       h("div", { class: "nav", style: "margin-top:0;align-items:center" }, h("h1", {}, "Panel del estudio"),
@@ -213,6 +215,18 @@
       return o;
     }));
 
+  const langOf = (p) => (S.LANGS[p.lang] ? p.lang : "es");
+  const langOptions = (selected) => Object.entries(S.LANGS).map(([id, name]) => {
+    const o = h("option", { value: id }, name); if (id === selected) o.selected = true; return o;
+  });
+  // Language of one participant: the surveys open in it, and the e-mails are written in it.
+  function langCell(p) {
+    const sel = h("select", { class: "mini", "aria-label": `Idioma de ${p.participant_code}` }, langOptions(langOf(p)));
+    sel.addEventListener("change", () => act(() => patchParticipant(p.participant_code, { lang: sel.value }),
+      `${p.participant_code}: idioma ${S.LANGS[sel.value]}.`));
+    return sel;
+  }
+
   // Lines like "ana@correo.cl", "ana@correo.cl, Ana Pérez" or "Ana Pérez <ana@correo.cl>".
   function parseContacts(text) {
     const rows = [], bad = [];
@@ -240,6 +254,7 @@
     // Add people by e-mail: codes P001… are assigned automatically.
     const mails = h("textarea", { id: "mails", rows: 4, placeholder: "ana@correo.cl, Ana Pérez\njuan@correo.cl" });
     const mThesis = h("select", { id: "mthesis" }, thesisOptions(partThesis));
+    const mLang = h("select", { id: "mlang" }, langOptions("es"));
     const add = h("button", {}, "Agregar");
     add.addEventListener("click", () => {
       const { rows, bad } = parseContacts(mails.value);
@@ -254,7 +269,7 @@
       }
       let n = nextNumber(D.participants.map((p) => p.participant_code), /^P(\d+)$/);
       const taken = new Set(D.participants.map((p) => p.public_id));
-      const people = rows.map(() => Object.assign({ participant_code: `P${String(n++).padStart(3, "0")}`, thesis_id: mThesis.value, lang: "es" },
+      const people = rows.map(() => Object.assign({ participant_code: `P${String(n++).padStart(3, "0")}`, thesis_id: mThesis.value, lang: mLang.value },
         newAccess(taken)));
       act(async () => {
         await api("participants", { method: "POST", body: people, prefer: "return=minimal" });
@@ -267,6 +282,7 @@
     // Add by code only (no e-mail), as before.
     const codes = h("textarea", { id: "codes", rows: 2, placeholder: "P001\nP002" });
     const cThesis = h("select", { id: "thesis" }, thesisOptions(partThesis));
+    const cLang = h("select", { id: "clang" }, langOptions("es"));
     const create = h("button", { class: "secondary" }, "Crear códigos");
     create.addEventListener("click", () => {
       const list = [...new Set(codes.value.split(/[\s,;]+/).map((c) => c.trim()).filter(Boolean))];
@@ -274,7 +290,7 @@
       const exists = list.filter((c) => D.participants.some((p) => p.participant_code === c));
       if (exists.length) { note = h("div", { class: "notice err" }, "Ya existen: " + exists.join(", ")); return render(); }
       const taken = new Set(D.participants.map((p) => p.public_id));
-      const rows = list.map((c) => Object.assign({ participant_code: c, thesis_id: cThesis.value, lang: "es" }, newAccess(taken)));
+      const rows = list.map((c) => Object.assign({ participant_code: c, thesis_id: cThesis.value, lang: cLang.value }, newAccess(taken)));
       act(() => api("participants", { method: "POST", body: rows, prefer: "return=minimal" }),
         `${rows.length} participante(s) creados. Copia el mensaje de cada uno desde la tabla.`);
     });
@@ -300,24 +316,27 @@
       h("div", { class: "card" }, h("strong", {}, "Agregar participantes"),
         h("div", { class: "row" },
           h("div", { class: "field", style: "flex:2 1 300px" }, h("label", { for: "mails" }, "Correos (uno por línea, el nombre es opcional)"), mails),
-          h("div", { class: "field" }, h("label", { for: "mthesis" }, "Tesis"), mThesis)),
+          h("div", { class: "field" }, h("label", { for: "mthesis" }, "Tesis"), mThesis),
+          h("div", { class: "field" }, h("label", { for: "mlang" }, "Idioma"), mLang)),
         h("div", { class: "nav", style: "margin-top:0" }, h("span", { class: "small muted" },
           "Cada persona recibe un código de participante (P001, P002…) y un código de acceso para la pre y la post."), add),
         h("details", {}, h("summary", {}, "Agregar solo con código, sin correo"),
           h("div", { class: "row" },
             h("div", { class: "field" }, h("label", { for: "codes" }, "Códigos de participante (uno por línea)"), codes),
-            h("div", { class: "field" }, h("label", { for: "thesis" }, "Tesis"), cThesis)),
+            h("div", { class: "field" }, h("label", { for: "thesis" }, "Tesis"), cThesis),
+            h("div", { class: "field" }, h("label", { for: "clang" }, "Idioma"), cLang)),
           h("div", { class: "nav", style: "margin-top:0" }, h("span"), create))),
       h("div", { class: "row", style: "align-items:center" }, fThesis, fStatus, h("span", { class: "small muted" },
         `${list.length} de ${D.participants.length} · ${pre} respondieron la pre`), bulk ? h("span", { style: "flex:0 0 auto" }, bulk) : h("span")),
       !mail.configured && mail.checked ? h("p", { class: "small muted" }, "Envío automático sin configurar: usa «Abrir en mi correo» o «Copiar texto» y después «Marcar enviado».") : null,
       list.length ? h("div", { style: "overflow-x:auto" }, h("table", {},
-        h("thead", {}, h("tr", {}, ["Participante", "Tesis", "Código de acceso", "Sesión", "Correo pre", "Pre", "Post", ""].map((t) => h("th", {}, t)))),
+        h("thead", {}, h("tr", {}, ["Participante", "Tesis", "Idioma", "Código de acceso", "Sesión", "Correo pre", "Pre", "Post", ""].map((t) => h("th", {}, t)))),
         h("tbody", {}, list.map((p) => {
           const s = sessionOf(p.session_id);
           return h("tr", {},
             h("td", {}, h("strong", {}, p.participant_code), contactCell(p)),
             h("td", {}, thesisLabel(p.thesis_id)),
+            h("td", {}, langCell(p)),
             h("td", {}, h("code", {}, codeOf(p))),
             h("td", {}, s ? `${s.label} · ${p.seat || "sin asiento"}` : "—"),
             h("td", {}, emailActions(p, "pre")),
@@ -533,36 +552,65 @@
 
   // ---------- e-mail: templates, manual sending (copy / open in my e-mail / mark as sent), Resend via estudio-email
   const DEFAULT_TEMPLATES = {
-    pre: { subject: "Estudio de debates en grupo: tu código para la encuesta",
-      body: "Hola {nombre}:\n\nGracias por aceptar participar en el estudio de debates en grupo. Antes del debate te pedimos " +
-        "responder una encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
-        "El código es personal: por favor no lo compartas. Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
-    post: { subject: "Estudio de debates en grupo: encuesta final",
-      body: "Hola {nombre}:\n\nGracias por participar en el debate del {fecha}. Para terminar, te pedimos responder una " +
-        "última encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe el mismo código de la primera encuesta: {codigo}\n\n" +
-        "Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
+    es: {
+      pre: { subject: "Estudio de debates en grupo: tu código para la encuesta",
+        body: "Hola {nombre}:\n\nGracias por aceptar participar en el estudio de debates en grupo. Antes del debate te pedimos " +
+          "responder una encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
+          "El código es personal: por favor no lo compartas. Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
+      post: { subject: "Estudio de debates en grupo: encuesta final",
+        body: "Hola {nombre}:\n\nGracias por participar en el debate del {fecha}. Para terminar, te pedimos responder una " +
+          "última encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe el mismo código de la primera encuesta: {codigo}\n\n" +
+          "Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
+    },
+    en: {
+      pre: { subject: "Group debate study: your code for the survey",
+        body: "Hello {nombre}:\n\nThank you for agreeing to take part in the group debate study. Before the debate, we ask you to " +
+          "answer a survey (it takes between 15 and 20 minutes).\n\n1. Go to {enlace}\n2. Type your access code: {codigo}\n\n" +
+          "The code is personal: please do not share it. If you have any questions, reply to this e-mail.\n\nBest regards,\nThe study team" },
+      post: { subject: "Group debate study: final survey",
+        body: "Hello {nombre}:\n\nThank you for taking part in the debate on {fecha}. To finish, we ask you to answer one " +
+          "last survey (it takes between 15 and 20 minutes).\n\n1. Go to {enlace}\n2. Type the same code as in the first survey: {codigo}\n\n" +
+          "If you have any questions, reply to this e-mail.\n\nBest regards,\nThe study team" },
+    },
+    fr: {  // draft translation, to be checked by a French speaker
+      pre: { subject: "Étude sur les débats en groupe : votre code pour le questionnaire",
+        body: "Bonjour {nombre},\n\nMerci d’avoir accepté de participer à l’étude sur les débats en groupe. Avant le débat, nous vous " +
+          "demandons de répondre à un questionnaire (entre 15 et 20 minutes).\n\n1. Allez sur {enlace}\n2. Saisissez votre code d’accès : {codigo}\n\n" +
+          "Ce code est personnel : merci de ne pas le partager. Pour toute question, répondez à cet e-mail.\n\nCordialement,\nL’équipe de l’étude" },
+      post: { subject: "Étude sur les débats en groupe : questionnaire final",
+        body: "Bonjour {nombre},\n\nMerci d’avoir participé au débat du {fecha}. Pour terminer, nous vous demandons de répondre à un " +
+          "dernier questionnaire (entre 15 et 20 minutes).\n\n1. Allez sur {enlace}\n2. Saisissez le même code que pour le premier questionnaire : {codigo}\n\n" +
+          "Pour toute question, répondez à cet e-mail.\n\nCordialement,\nL’équipe de l’étude" },
+    },
   };
   const PLACEHOLDERS = [["{nombre}", "nombre de la persona (si no hay, se omite)"], ["{codigo}", "su código de acceso"],
-    ["{enlace}", studyLink], ["{fecha}", "fecha de su sesión (correo post)"], ["{sesion}", "nombre de su sesión"]];
+    ["{enlace}", `${studyLink} (con su idioma)`], ["{fecha}", "fecha de su sesión (correo post)"], ["{sesion}", "nombre de su sesión"]];
   const EMAIL_ERRORS = { no_email: "sin correo", not_configured: "falta configurar Resend", not_admin: "sin permiso",
     bad_request: "mensaje no válido" };
   const contactOf = (code) => D.contacts.find((c) => c.participant_code === code);
   const contactLine = (p) => { const c = contactOf(p.participant_code) || {}; return c.name || c.email ? h("div", { class: "small muted" }, c.name || c.email) : null; };
   const lastEmail = (code, survey) => D.emails.find((e) => e.participant_code === code && e.survey === survey);  // newest first
-  const longDate = (t) => {  // "viernes 18 de diciembre"
-    const d = new Date(t), f = (o) => d.toLocaleDateString("es-CL", o);
-    return `${f({ weekday: "long" })} ${d.getDate()} de ${f({ month: "long" })}`;
+  const longDate = (t, lang) => {  // "viernes 18 de diciembre", "Friday 18 December", "vendredi 18 décembre"
+    const d = new Date(t), f = (o) => d.toLocaleDateString(S.in(lang).ui.locale, o);
+    return `${f({ weekday: "long" })} ${d.getDate()} ${lang === "es" ? "de " : ""}${f({ month: "long" })}`;
   };
+  const NO_DATE = { es: "día de tu sesión", en: "the day of your session", fr: "jour de votre session" };
+  const linkFor = (lang) => studyLink + (lang === "es" ? "" : `?lang=${lang}`);
 
+  // { es: { pre, post }, en: …, fr: … }. Templates saved before there were languages ({ pre, post }) are the Spanish ones.
   function templates() {
-    const saved = D.settings.email_templates || {};
-    return { pre: Object.assign({}, DEFAULT_TEMPLATES.pre, saved.pre), post: Object.assign({}, DEFAULT_TEMPLATES.post, saved.post) };
+    const raw = D.settings.email_templates || {};
+    const saved = raw.pre || raw.post ? { es: raw } : raw;
+    return Object.fromEntries(Object.keys(S.LANGS).map((l) => [l, Object.fromEntries(["pre", "post"].map((x) =>
+      [x, Object.assign({}, DEFAULT_TEMPLATES[l][x], (saved[l] || {})[x])]))]));
   }
-  function fill(p, survey, tpl) {
-    tpl = tpl || templates()[survey];
+  // The e-mail of one person, in their language unless another is given (template previews).
+  function fill(p, survey, tpl, lang) {
+    lang = lang || langOf(p);
+    tpl = tpl || templates()[lang][survey];
     const c = contactOf(p.participant_code) || {}, s = sessionOf(p.session_id);
-    const vals = { nombre: (c.name || "").trim(), codigo: codeOf(p), enlace: studyLink,
-      fecha: s && s.scheduled_at ? longDate(s.scheduled_at) : "día de tu sesión", sesion: s ? s.label : "" };
+    const vals = { nombre: (c.name || "").trim(), codigo: codeOf(p), enlace: linkFor(lang),
+      fecha: s && s.scheduled_at ? longDate(s.scheduled_at, lang) : NO_DATE[lang], sesion: s ? s.label : "" };
     // An empty value also drops the space before it ("Hola {nombre}:" → "Hola:").
     const sub = (t) => t.replace(/( ?)\{(\w+)\}/g, (m, sp, k) => (!(k in vals) ? m : vals[k] ? sp + vals[k] : ""));
     return { subject: sub(tpl.subject), text: sub(tpl.body) };
@@ -627,27 +675,30 @@
     const sample = (survey) => D.participants.find((p) => (survey === "post" ? p.session_id : true) && contactOf(p.participant_code))
       || D.participants.find((p) => (survey === "post" ? p.session_id : true)) || D.participants[0];
     const editors = {};
-    const editor = (survey, title) => {
-      const subj = h("input", { type: "text", value: t[survey].subject, "aria-label": "Asunto" });
-      const body = h("textarea", { rows: 12, "aria-label": "Texto" }, t[survey].body);
+    const editor = (lang, survey, title) => {
+      const subj = h("input", { type: "text", value: t[lang][survey].subject, "aria-label": "Asunto" });
+      const body = h("textarea", { rows: 12, "aria-label": "Texto" }, t[lang][survey].body);
       const preview = h("pre", { class: "preview" });
       const who = sample(survey);
       const update = () => {
         if (!who) { preview.textContent = "(agrega un participante para ver la vista previa)"; return; }
-        const m = fill(who, survey, { subject: subj.value, body: body.value });
+        const m = fill(who, survey, { subject: subj.value, body: body.value }, lang);
         preview.textContent = `Para: ${(contactOf(who.participant_code) || {}).email || "(sin correo)"}\nAsunto: ${m.subject}\n\n${m.text}`;
       };
       subj.addEventListener("input", update); body.addEventListener("input", update); update();
-      editors[survey] = { subj, body };
+      (editors[lang] = editors[lang] || {})[survey] = { subj, body };
       return h("div", { class: "card" }, h("strong", {}, title),
         h("div", { class: "field" }, h("label", {}, "Asunto"), subj), h("div", { class: "field" }, h("label", {}, "Texto"), body),
         h("div", { class: "sub" }, `Vista previa${who ? ` (${who.participant_code})` : ""}`), preview);
     };
-    const cards = [editor("pre", "Correo con el código (pre)"), editor("post", "Correo de la encuesta final (post)")];
+    // One block per language; "Guardar plantillas" saves all of them.
+    const cards = Object.entries(S.LANGS).map(([l, name]) => h("details", { open: l === "es" }, h("summary", {}, name),
+      h("div", { class: "groups" }, editor(l, "pre", "Correo con el código (pre)"), editor(l, "post", "Correo de la encuesta final (post)"))));
     const save = h("button", {}, "Guardar plantillas");
     save.addEventListener("click", () => act(() => api("settings?on_conflict=key", { method: "POST",
       prefer: "resolution=merge-duplicates,return=minimal", body: { key: "email_templates", updated_at: new Date().toISOString(),
-        value: Object.fromEntries(["pre", "post"].map((x) => [x, { subject: editors[x].subj.value, body: editors[x].body.value }])) } }),
+        value: Object.fromEntries(Object.keys(editors).map((l) => [l, Object.fromEntries(["pre", "post"].map((x) =>
+          [x, { subject: editors[l][x].subj.value, body: editors[l][x].body.value }]))])) } }),
       "Plantillas guardadas."));
     const reset = D.settings.email_templates ? confirmButton("Volver a las plantillas originales", () => act(() =>
       api("settings?key=eq.email_templates", { method: "DELETE", prefer: "return=minimal" }), "Plantillas originales restauradas.")) : null;
@@ -658,7 +709,8 @@
         : h("div", { class: "notice" }, "Envío automático sin configurar todavía. Mientras tanto, en Participantes y Sesiones usa «Abrir en mi correo» " +
           "o «Copiar texto», y después «Marcar enviado»."),
       h("p", { class: "small muted" }, "Campos que se reemplazan solos: ", PLACEHOLDERS.flatMap(([k, d], i) => [i ? " · " : "", h("code", {}, k), ` ${d}`])),
-      h("div", { class: "groups" }, cards),
+      h("p", { class: "small muted" }, "Cada persona recibe el correo en su idioma (se cambia en Participantes)."),
+      cards,
       h("div", { class: "nav" }, h("span", {}, reset), save),
       h("h2", { style: "margin-top:24px" }, "Correos enviados"),
       log.length ? h("div", { style: "overflow-x:auto" }, h("table", {},
@@ -668,6 +720,27 @@
           h("td", {}, confirmButton("Quitar", () => act(() => api(`email_log?id=eq.${e.id}`, { method: "DELETE", prefer: "return=minimal" }),
             "Registro quitado."))))))))
         : h("p", { class: "muted" }, "Todavía no hay correos registrados."),
+    ];
+  }
+
+  // ---------- preview of both surveys, for any thesis and language: every step on one page, nothing is saved or sent
+  function previewView() {
+    const pick = (key, label, options) => {
+      const sel = h("select", { id: `pv-${key}` }, options.map(([v, l]) => {
+        const o = h("option", { value: v }, l); if (v === pv[key]) o.selected = true; return o;
+      }));
+      sel.addEventListener("change", () => { pv[key] = sel.value; render(); });
+      return h("div", { class: "field" }, h("label", { for: `pv-${key}` }, label), sel);
+    };
+    const def = pv.survey === "pre" ? window.EstudioPre(pv.thesis, pv.lang) : window.EstudioPost(pv.thesis, "B", SEATS, pv.lang);
+    return [
+      h("div", { class: "card" }, h("div", { class: "row" },
+        pick("thesis", "Tesis", Object.entries(S.theses).map(([id, t]) => [id, `${id} · ${t.statement}`])),
+        pick("survey", "Encuesta", [["pre", "Pre (antes del debate)"], ["post", "Post (después del debate)"]]),
+        pick("lang", "Idioma", Object.entries(S.LANGS))),
+        h("p", { class: "small muted", style: "margin:0" }, `Versión ${def.version}. Se ven todos los pasos seguidos; la persona los ve de a uno. ` +
+          "Puedes marcar respuestas para probar: no se guarda ni se envía nada." + (pv.survey === "post" ? " Ejemplo con el asiento B." : ""))),
+      window.EstudioEngine.renderAll(def),
     ];
   }
 
@@ -712,12 +785,12 @@
     const fast = done.filter((p) => { const r = resp(p.participant_code, "pre"); return r.duration_s != null && r.duration_s < FAST.pre; });
     const stance = (code, id) => numOr(ans(code, `stance_${id}`));
 
-    const summary = h("table", {}, h("thead", {}, h("tr", {}, ["", "Afirmación", "En contra", "Neutral", "A favor", "−7 … +7"].map((x) => h("th", {}, x)))),
+    const summary = h("table", {}, h("thead", {}, h("tr", {}, ["", "Afirmación", "En contra", "Neutral", "A favor", `−${S.STANCE_MAX} … +${S.STANCE_MAX}`].map((x) => h("th", {}, x)))),
       h("tbody", {}, stm.map((s) => {
         const v = done.map((p) => stance(p.participant_code, s.id)).filter((x) => x != null);
         return h("tr", {}, h("td", {}, h("strong", {}, s.id)), h("td", { class: "small" }, s.text),
           h("td", {}, String(v.filter((x) => x < 0).length)), h("td", {}, String(v.filter((x) => x === 0).length)),
-          h("td", {}, String(v.filter((x) => x > 0).length)), h("td", {}, hist(v, EstudioEngine.range(-7, 7), 0)));
+          h("td", {}, String(v.filter((x) => x > 0).length)), h("td", {}, hist(v, EstudioEngine.range(-S.STANCE_MAX, S.STANCE_MAX), 0)));
       })));
     const genders = {};
     for (const p of done) { const g = genderTxt(p.participant_code); genders[g] = (genders[g] || 0) + 1; }
@@ -894,14 +967,14 @@
       for (const s of (r.payload && r.payload.statements) || []) if (!stmtIds.includes(s.id)) stmtIds.push(s.id);
     }
     const seatCols = survey === "post" ? SEATS.map((x) => `seat_${x}_participant`) : [];
-    const head = ["participant_code", "thesis_id", "session", "seat", "survey_version", "submitted_at", "duration_s", "fast", "step_seconds"]
+    const head = ["participant_code", "thesis_id", "session", "seat", "survey_version", "lang", "submitted_at", "duration_s", "fast", "step_seconds"]
       .concat(keys, seatCols, stmtIds.map((i) => `text_${i}`));
     return csv(head, list.map((r) => {
       const p = r.payload || {}, a = p.answers || {};
       const text = Object.fromEntries((p.statements || []).map((s) => [s.id, s.text]));
       const s = sessionOf(r.session_id);
       const seatOf = (x) => { const m = D.participants.find((q) => q.session_id === r.session_id && q.seat === x); return m ? m.participant_code : ""; };
-      return [r.participant_code, p.thesis_id, s ? s.label : "", p.seat || "", p.survey_version, r.submitted_at, r.duration_s,
+      return [r.participant_code, p.thesis_id, s ? s.label : "", p.seat || "", p.survey_version, p.lang || "es", r.submitted_at, r.duration_s,
         r.duration_s != null && r.duration_s < FAST[survey] ? 1 : 0, (p.step_seconds || []).map((x) => x.seconds).join(";")]
         .concat(keys.map((k) => a[k]), seatCols.map((c) => seatOf(c[5])), stmtIds.map((i) => text[i]));
     }));
@@ -912,11 +985,11 @@
   async function exportAll() {
     try { await load(); } catch (e) { note = h("div", { class: "notice err" }, "No se pudo leer: " + e.message); return render(); }
     // No e-mail addresses or names in the CSV files: only whether and when each e-mail was sent.
-    const participants = csv(["participant_code", "thesis_id", "session", "seat", "has_email", "pre_email_sent_at", "first_login_at",
+    const participants = csv(["participant_code", "thesis_id", "lang", "session", "seat", "has_email", "pre_email_sent_at", "first_login_at",
       "pre_submitted_at", "pre_duration_s", "post_email_sent_at", "post_submitted_at", "post_duration_s", "created_at"], D.participants.map((p) => {
       const s = sessionOf(p.session_id), pre = resp(p.participant_code, "pre"), post = resp(p.participant_code, "post");
       const ePre = lastEmail(p.participant_code, "pre"), ePost = lastEmail(p.participant_code, "post");
-      return [p.participant_code, p.thesis_id, s ? s.label : "", p.seat, (contactOf(p.participant_code) || {}).email ? 1 : 0,
+      return [p.participant_code, p.thesis_id, langOf(p), s ? s.label : "", p.seat, (contactOf(p.participant_code) || {}).email ? 1 : 0,
         ePre && ePre.sent_at, p.first_login_at, pre && pre.submitted_at, pre && pre.duration_s, ePost && ePost.sent_at,
         post && post.submitted_at, post && post.duration_s, p.created_at];
     }));

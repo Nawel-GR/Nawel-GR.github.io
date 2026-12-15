@@ -1,5 +1,7 @@
 // Study page (nawel.cl/estudio): access code + CAPTCHA -> "Tus encuestas" (pre / post) -> survey -> sign out.
 // The session token lives in sessionStorage only, and signing out clears everything (shared tablets).
+// Language: what the person picks, else ?lang= in the link, else the one set in the panel, else Spanish. It can be
+// changed until a survey is started; a started survey is always resumed in its own language.
 (function () {
   "use strict";
   const C = window.ESTUDIO_CONFIG || {};
@@ -12,6 +14,29 @@
   const TKEY = "estudio-token";
   let token = sessionStorage.getItem(TKEY);
   let logoutTimer = null;
+
+  // ---------- language
+  const LKEY = "estudio-lang";
+  const known = (l) => (S.LANGS[l] ? l : null);
+  const linkLang = () => known(sessionStorage.getItem(LKEY)) || known(params.get("lang"));
+  let lang, L, ui;
+  function useLang(l) {
+    lang = known(l) || "es";
+    L = S.in(lang);
+    ui = L.ui;
+    document.documentElement.lang = lang;
+    document.title = ui.pageTitle;
+  }
+  useLang(linkLang());
+  function langPicker(onPick) {
+    return h("span", { class: "langs", role: "group", "aria-label": ui.language }, Object.entries(S.LANGS).map(([id, name]) =>
+      h("button", { type: "button", lang: id, class: id === lang ? "on" : null, "aria-pressed": String(id === lang), onclick: () => {
+        if (id === lang) return;
+        sessionStorage.setItem(LKEY, id);
+        useLang(id);
+        onPick();
+      } }, name)));
+  }
 
   // ---------- backend
   const api = demo ? demoBackend() : realBackend();
@@ -100,16 +125,19 @@
   }
 
   // ---------- helpers
-  const topbar = (withExit) => h("div", { class: "topbar" },
-    h("span", { class: "muted small" }, S.text.study + (demo ? " · DEMO: no se envía nada" : "")),
-    withExit ? h("button", { class: "link small", onclick: () => logout() }, "Salir") : null);
-  const timeOf = (iso) => new Date(iso).toLocaleTimeString("es-CL", { hour: "2-digit", minute: "2-digit" });
+  // onLang: shows the language buttons and is called after a change.
+  const topbar = (withExit, onLang) => h("div", { class: "topbar" },
+    h("span", { class: "muted small" }, L.text.study + (demo ? " · " + ui.demo : "")),
+    h("span", { class: "topbar-right" }, onLang ? langPicker(onLang) : null,
+      withExit ? h("button", { class: "link small", onclick: () => logout() }, ui.exit) : null));
+  const timeOf = (iso) => new Date(iso).toLocaleTimeString(ui.locale, { hour: "2-digit", minute: "2-digit" });
 
   async function logout(note) {
     clearTimeout(logoutTimer);
     if (token) await api.logout();
     token = null;
     for (const k of Object.keys(sessionStorage)) if (k.startsWith("estudio-") && k !== "estudio-demo-db") sessionStorage.removeItem(k);
+    useLang(linkLang());
     loginScreen(note);
   }
 
@@ -131,33 +159,33 @@
     try {
       await loadTurnstile();
       widgetId = window.turnstile.render(el, {
-        sitekey: C.turnstileSiteKey, language: "es",
+        sitekey: C.turnstileSiteKey, language: lang,
         callback: (t) => { captchaToken = t; },
         "expired-callback": () => { captchaToken = null; },
         "error-callback": () => { captchaToken = null; },
       });
     } catch (e) {
-      el.replaceChildren(h("div", { class: "notice err" }, "No se pudo cargar la verificación de seguridad. Recarga la página."));
+      el.replaceChildren(h("div", { class: "notice err" }, ui.captchaLoad));
     }
   }
 
   // ---------- screens
-  function loginScreen(note) {
+  function loginScreen(note, typed) {
     const input = h("input", { type: "text", id: "code", placeholder: "XXXX-XXXXXX", maxlength: 16, autocomplete: "off",
-      autocapitalize: "characters", spellcheck: "false", "aria-describedby": "code-help" });
+      autocapitalize: "characters", spellcheck: "false", "aria-describedby": "code-help", value: typed || null });
     const capt = h("div", { class: "captcha" });
-    const btn = h("button", { type: "submit" }, "Entrar");
+    const btn = h("button", { type: "submit" }, ui.enter);
     const msg = h("div", {}, note ? h("div", { class: "notice" }, note) : null);
     const form = h("form", { class: "card login" },
-      h("div", { class: "field" }, h("label", { for: "code" }, "Código de acceso"), input,
-        h("p", { class: "small muted", id: "code-help" }, "Es el código que te enviamos por correo. Puedes escribirlo con o sin guion.")),
+      h("div", { class: "field" }, h("label", { for: "code" }, ui.code), input,
+        h("p", { class: "small muted", id: "code-help" }, ui.codeHelp)),
       capt, msg, h("div", { class: "nav" }, h("span"), btn));
     form.addEventListener("submit", async (ev) => {
       ev.preventDefault();
       const code = input.value.trim();
       if (!code) return input.focus();
       if (useCaptcha && !captchaToken) {
-        return msg.replaceChildren(h("div", { class: "notice" }, "Espera un momento a que termine la verificación de seguridad."));
+        return msg.replaceChildren(h("div", { class: "notice" }, ui.captchaWait));
       }
       btn.disabled = true;
       let res;
@@ -171,52 +199,55 @@
       }
       if (useCaptcha && window.turnstile && widgetId != null) { captchaToken = null; window.turnstile.reset(widgetId); }
       const text = {
-        bad_code: "Código incorrecto. Revisa que lo escribiste igual que en el correo.",
-        locked: "Por seguridad, el ingreso quedó bloqueado por demasiados intentos" +
-          (res.until ? ` hasta las ${timeOf(res.until)}` : "") +
-          ". Si necesitas entrar antes, escríbenos al correo desde el que recibiste tu código.",
-        captcha: "No pudimos completar la verificación de seguridad. Inténtalo de nuevo.",
-      }[res.error] || "No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.";
+        bad_code: ui.badCode,
+        locked: ui.locked(res.until ? timeOf(res.until) : null),
+        captcha: ui.captchaFailed,
+      }[res.error] || ui.noConnection;
       msg.replaceChildren(h("div", { class: "notice err" }, text));
     });
-    app.replaceChildren(topbar(false), h("h1", {}, "Encuestas del estudio"),
-      h("p", {}, "Ingresa tu código personal para responder tus encuestas."), form);
+    app.replaceChildren(topbar(false, () => loginScreen(null, input.value)), h("h1", {}, ui.pageTitle),
+      h("p", {}, ui.loginIntro), form);
     mountCaptcha(capt);
     input.focus();
   }
 
   async function home() {
     clearTimeout(logoutTimer);
-    app.replaceChildren(topbar(true), h("p", { class: "muted" }, "Cargando…"));
+    app.replaceChildren(topbar(true), h("p", { class: "muted" }, ui.loading));
     let st;
     try { st = await api.status(); }
     catch (e) {
       return app.replaceChildren(topbar(true),
-        h("div", { class: "notice err" }, "No pudimos cargar tus encuestas. Revisa tu conexión y recarga la página."));
+        h("div", { class: "notice err" }, ui.homeFailed));
     }
-    if (!st) return logout("Tu sesión expiró. Vuelve a ingresar con tu código.");
+    if (!st) return logout(ui.expired);
+    useLang(linkLang() || st.lang);
     if (!S.theses[st.thesis_id]) {
-      return app.replaceChildren(topbar(true), h("div", { class: "notice err" }, "Hay un problema con tu inscripción. Escríbenos para revisarlo."));
+      return app.replaceChildren(topbar(true), h("div", { class: "notice err" }, ui.badThesis));
     }
     const card = (title, state, onOpen, closedText) => h("div", { class: "card survey-card" },
       h("div", {}, h("strong", {}, title), h("p", { class: "small muted" },
-        state === "done" ? "Enviada. ¡Gracias!" : state === "open" ? "Disponible" : closedText)),
-      state === "open" ? h("button", { onclick: onOpen }, "Responder")
-        : state === "done" ? h("span", { class: "pill ok" }, "Enviada") : h("span", { class: "pill" }, "Aún no"));
-    app.replaceChildren(topbar(true), h("h1", {}, "Tus encuestas"),
-      card(S.text.title, st.pre, () => run("pre", st), ""),
-      card(S.post.title, st.post, () => run("post", st), "Se habilita al terminar el debate."),
-      h("div", { class: "nav" }, h("span"), h("button", { class: "secondary", onclick: () => logout() }, "Salir")));
+        state === "done" ? ui.doneText : state === "open" ? ui.available : closedText)),
+      state === "open" ? h("button", { onclick: onOpen }, ui.answer)
+        : state === "done" ? h("span", { class: "pill ok" }, ui.done) : h("span", { class: "pill" }, ui.notYet));
+    app.replaceChildren(topbar(true, () => home()), h("h1", {}, ui.homeTitle),
+      card(L.text.title, st.pre, () => run("pre", st), ""),
+      card(L.post.title, st.post, () => run("post", st), ui.postClosed),
+      h("div", { class: "nav" }, h("span"), h("button", { class: "secondary", onclick: () => logout() }, ui.exit)));
   }
 
   function run(kind, st) {
-    const def = kind === "pre" ? window.EstudioPre(st.thesis_id) : window.EstudioPost(st.thesis_id, st.seat, st.seats || []);
+    const storeKey = `estudio-${kind}-${S.VERSION_DATE}`;  // a draft of an older version (other scale) is never resumed
+    let draft = null;
+    try { draft = JSON.parse(sessionStorage.getItem(storeKey)); } catch (e) { /* none */ }
+    if (draft && draft.step > 0 && known(draft.lang)) useLang(draft.lang);
+    const def = kind === "pre" ? window.EstudioPre(st.thesis_id, lang) : window.EstudioPost(st.thesis_id, st.seat, st.seats || [], lang);
     E.createSurvey({
-      app, title: def.title, banner: () => topbar(true), intro: def.intro, steps: def.steps,
-      answerKeys: def.answerKeys, storeKey: `estudio-${kind}`,
+      app, title: def.title, ui, lang, banner: (isIntro) => topbar(true, isIntro ? () => run(kind, st) : null), intro: def.intro, steps: def.steps,
+      answerKeys: def.answerKeys, storeKey,
       onSubmit: (payload) => api.submit(kind, Object.assign({ survey_version: def.version, thesis_id: st.thesis_id,
         statements: def.statements }, def.extra || {}, payload)),
-      onDone: (already) => thanks(already ? "Esta encuesta ya había sido enviada." : def.thanks),
+      onDone: (already) => thanks(already ? ui.already : def.thanks),
     });
   }
 
@@ -225,9 +256,9 @@
     let left = 20;
     const count = h("span", {}, String(left));
     app.replaceChildren(topbar(true), h("div", { class: "notice ok" }, h("strong", {}, text)),
-      h("p", { class: "small muted" }, "Por seguridad, la sesión se cerrará sola en ", count, " segundos."),
-      h("div", { class: "nav" }, h("button", { class: "secondary", onclick: () => home() }, "Ver mis encuestas"),
-        h("button", { onclick: () => logout() }, "Salir")));
+      h("p", { class: "small muted" }, ui.autoExit[0], count, ui.autoExit[1]),
+      h("div", { class: "nav" }, h("button", { class: "secondary", onclick: () => home() }, ui.seeSurveys),
+        h("button", { onclick: () => logout() }, ui.exit)));
     const tick = () => {
       left -= 1;
       count.textContent = String(left);

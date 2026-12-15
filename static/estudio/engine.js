@@ -1,5 +1,6 @@
-// Survey engine shared by the pre- and post-session surveys: widgets, required-answer checks, step navigation,
-// per-step times, saving progress (sessionStorage, so nothing stays on a shared tablet) and sending.
+// Survey engine shared by the pre- and post-session surveys: widgets, required-answer checks, step navigation
+// (forward only: a page cannot be seen again once left), per-step times, saving progress (sessionStorage, so nothing
+// stays on a shared tablet) and sending. renderAll draws every step on one page for the panel preview.
 window.EstudioEngine = (function () {
   "use strict";
 
@@ -17,21 +18,8 @@ window.EstudioEngine = (function () {
   const range = (a, b) => Array.from({ length: b - a + 1 }, (_, i) => a + i);
   const signed = (v) => (v > 0 ? "+" + v : v < 0 ? "−" + Math.abs(v) : "0");
 
-  // opts: { app, title, banner, steps, answerKeys, storeKey, intro (first step, with its own start button),
-  //         onSubmit(payload) -> Promise, onDone(), sendNote }
-  // A step: { title, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
-  function createSurvey(opts) {
-    const app = opts.app;
-    const store = window.sessionStorage;
-    let st = { answers: {}, step: 0, startedAt: new Date().toISOString(), stepSeconds: {} };
-    try { Object.assign(st, JSON.parse(store.getItem(opts.storeKey)) || {}); } catch (e) { /* nothing saved */ }
-    let enteredAt = Date.now();
-    const A = () => st.answers;
-    const save = () => { try { store.setItem(opts.storeKey, JSON.stringify(st)); } catch (e) { /* ignore */ } };
-    const set = (k, v) => { st.answers[k] = v; save(); };
-    const clear = () => { try { store.removeItem(opts.storeKey); } catch (e) { /* ignore */ } };
-
-    // ---------- widgets
+  // ---------- widgets. A(): current answers; set(key, value): stores one; go(i): shows step i.
+  function widgets(A, set, go) {
     function scale(key, values, shown, midValue, ariaLabel) {
       const wrap = h("div", { class: "scale", role: "radiogroup", "aria-label": ariaLabel, "data-key": key });
       values.forEach((v, i) => {
@@ -84,9 +72,29 @@ window.EstudioEngine = (function () {
       area.addEventListener("input", () => { area.classList.remove("missing"); set(key, area.value.trim() || null); });
       return h("div", { class: "field" }, h("label", { for: key }, label, note ? h("span", { class: "muted" }, " " + note) : null), area);
     }
+    return { h, A, set, go, scale, scaleBlock, anchors, choices, textField, textArea, range, signed };
+  }
+
+  // Notice of the first page: take your time, no going back.
+  const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1]);
+
+  // opts: { app, title, ui (texts), lang, banner(isIntro), steps, answerKeys, storeKey, intro (first step, with its own
+  //         start button), onSubmit(payload) -> Promise, onDone() }
+  // A step: { id, title, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
+  function createSurvey(opts) {
+    const app = opts.app, ui = opts.ui;
+    const store = window.sessionStorage;
+    let st = { answers: {}, step: 0, startedAt: new Date().toISOString(), stepSeconds: {} };
+    try { Object.assign(st, JSON.parse(store.getItem(opts.storeKey)) || {}); } catch (e) { /* nothing saved */ }
+    st.lang = opts.lang;  // a survey already started is resumed in this language
+    let enteredAt = Date.now();
+    const A = () => st.answers;
+    const save = () => { try { store.setItem(opts.storeKey, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+    const set = (k, v) => { st.answers[k] = v; save(); };
+    const clear = () => { try { store.removeItem(opts.storeKey); } catch (e) { /* ignore */ } };
 
     // ---------- steps (a final "send" step is added here)
-    const steps = [opts.intro].concat(opts.steps, [{ title: "Enviar", final: true }]);
+    const steps = [opts.intro].concat(opts.steps, [{ id: "send", title: ui.sendTitle, final: true }]);
 
     function missingIn(step) {
       if (step.final) return { missing: [] };
@@ -106,7 +114,7 @@ window.EstudioEngine = (function () {
       const els = missing.map((k) => app.querySelector(`[data-key="${k}"]`)).filter(Boolean);
       els.forEach((e) => e.classList.add("missing"));
       document.getElementById("step-warning").replaceChildren(h("div", { class: "notice err" },
-        "Responde todas las preguntas para continuar. Las que faltan están marcadas." + (message ? " " + message : "")));
+        ui.missing + (message ? " " + message : "")));
       if (els[0]) els[0].scrollIntoView({ behavior: "smooth", block: "center" });
     }
 
@@ -120,19 +128,19 @@ window.EstudioEngine = (function () {
       window.scrollTo(0, 0);
     }
 
-    const ctx = { h, A, set, go, scale, scaleBlock, anchors, choices, textField, textArea, range, signed };
+    const ctx = widgets(A, set, go);
 
     function finalBody() {
       const first = firstIncomplete();
-      const send = h("button", { disabled: first >= 0, onclick: () => submit(send) }, "Enviar respuestas");
+      const send = h("button", { disabled: first >= 0, onclick: () => submit(send) }, ui.send);
       return [
         first >= 0
-          ? h("div", { class: "notice err" }, "Falta responder algunas preguntas. ",
-              h("button", { class: "link", onclick: () => go(first) }, "Ir a la primera pendiente"))
-          : h("div", { class: "notice ok" }, "Respondiste todas las preguntas."),
-        h("p", {}, "Una vez enviadas, las respuestas no se pueden cambiar."),
+          ? h("div", { class: "notice err" }, ui.incomplete, " ",
+              h("button", { class: "link", onclick: () => go(first) }, ui.goPending))
+          : h("div", { class: "notice ok" }, ui.allDone),
+        h("p", {}, ui.sendFinal),
         h("div", { id: "send-error" }),
-        h("div", { class: "nav" }, h("button", { class: "secondary", onclick: () => go(st.step - 1) }, "Atrás"), send),
+        h("div", { class: "nav" }, h("span"), send),
       ];
     }
 
@@ -142,14 +150,14 @@ window.EstudioEngine = (function () {
       const isIntro = step === opts.intro;
       const body = step.final ? finalBody() : step.body(ctx);
       const nav = step.final || isIntro ? [] : [h("div", { id: "step-warning" }), h("div", { class: "nav" },
-        h("button", { class: "secondary", onclick: () => go(st.step - 1) }, "Atrás"),
-        h("button", { onclick: next }, "Siguiente"))];
+        h("span", { class: "small muted" }, ui.noBackShort),
+        h("button", { onclick: next }, ui.next))];
       app.replaceChildren(
-        opts.banner ? opts.banner() : null,
+        opts.banner ? opts.banner(isIntro) : null,
         h("h1", {}, opts.title),
         h("div", { class: "progress", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 },
           h("div", { style: `width:${pct}%` })),
-        h("p", { class: "muted small" }, `Paso ${st.step + 1} de ${steps.length}`),
+        h("p", { class: "muted small" }, ui.step(st.step + 1, steps.length)),
         h("h2", {}, step.title),
         ...[body].flat(Infinity).filter(Boolean),
         ...nav,
@@ -160,7 +168,7 @@ window.EstudioEngine = (function () {
       const first = firstIncomplete();
       if (first >= 0) return go(first);
       btn.disabled = true;
-      btn.textContent = "Enviando…";
+      btn.textContent = ui.sending;
       const k = String(st.step);
       st.stepSeconds[k] = (st.stepSeconds[k] || 0) + Math.round((Date.now() - enteredAt) / 1000);
       enteredAt = Date.now();
@@ -168,11 +176,12 @@ window.EstudioEngine = (function () {
       const answers = {};
       for (const key of opts.answerKeys) answers[key] = A()[key] ?? null;
       const payload = {
+        lang: opts.lang,
         answers,
         started_at: st.startedAt,
         submitted_at_client: now.toISOString(),
         duration_s: Math.round((now - new Date(st.startedAt)) / 1000),
-        step_seconds: steps.map((s, i) => ({ step: s.title, seconds: st.stepSeconds[String(i)] || 0 })),
+        step_seconds: steps.map((s, i) => ({ id: s.id, step: s.title, seconds: st.stepSeconds[String(i)] || 0 })),
       };
       try {
         await opts.onSubmit(payload);
@@ -181,12 +190,11 @@ window.EstudioEngine = (function () {
       } catch (e) {
         if (/already_submitted/.test(e.message)) { clear(); return opts.onDone("already"); }
         btn.disabled = false;
-        btn.textContent = "Enviar respuestas";
+        btn.textContent = ui.send;
         const box = document.getElementById("send-error");
         const expired = /invalid_session/.test(e.message);
         box.replaceChildren(h("div", { class: "notice err" }, expired
-          ? "Tu sesión expiró. Vuelve a ingresar con tu código: tus respuestas siguen guardadas en esta pestaña."
-          : "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo. Tus respuestas siguen guardadas en esta pestaña."));
+          ? ui.expiredKept : ui.sendFailed));
       }
     }
 
@@ -194,5 +202,19 @@ window.EstudioEngine = (function () {
     return { clear, go };
   }
 
-  return { h, range, signed, createSurvey };
+  // Every step one below the other, as the participant sees them. Answers stay in memory; nothing is saved or sent.
+  function renderAll(opts) {
+    const ui = opts.ui, answers = {};
+    const ctx = widgets(() => answers, (k, v) => { answers[k] = v; }, () => {});
+    const final = { title: ui.sendTitle, body: () => [h("div", { class: "notice ok" }, ui.allDone), h("p", {}, ui.sendFinal),
+      h("div", { class: "nav" }, h("span"), h("button", { disabled: true }, ui.send))] };
+    const steps = [opts.intro].concat(opts.steps, [final]);
+    return h("div", { class: "preview-survey", lang: opts.lang }, h("h1", {}, opts.title), steps.map((s, i) => h("section", {},
+      h("p", { class: "muted small" }, ui.step(i + 1, steps.length)), h("h2", {}, s.title),
+      [s.body(ctx)].flat(Infinity).filter(Boolean),
+      i > 0 && s !== final ? h("div", { class: "nav" }, h("span", { class: "small muted" }, ui.noBackShort),
+        h("button", { disabled: true }, ui.next)) : null)));
+  }
+
+  return { h, range, signed, noBackNotice, createSurvey, renderAll };
 })();

@@ -26,6 +26,10 @@ ul.plain { padding-left: 1.2em; }
 .scale-wrap { width: fit-content; max-width: 100%; }
 .scale { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(18px, 40px); gap: 3px; }
 .scale-wrap.short .scale { grid-auto-columns: minmax(40px, 52px); gap: 8px; }
+/* Stance scale: 5 points */
+.scale-wrap.stance { width: 100%; max-width: 440px; }
+.scale-wrap.stance .scale { grid-auto-columns: minmax(0, 1fr); gap: 8px; }
+.scale-wrap.stance .box { height: 40px; font-size: .95rem; }
 .scale label { display: flex; flex-direction: column; align-items: center; cursor: pointer; }
 .scale input { position: absolute; opacity: 0; width: 1px; height: 1px; }
 .scale .box { width: 100%; height: 34px; border: 1.5px solid var(--rule);
@@ -97,6 +101,13 @@ td code { font-size: .8rem; word-break: break-all; }
 .seatcard p { flex: 1 1 200px; margin: 0; }
 textarea { resize: vertical; }
 
+.topbar-right { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; justify-content: flex-end; }
+.langs { display: inline-flex; gap: 4px; }
+.langs button { padding: 3px 9px; font-size: .85rem; background: #fff; color: var(--accent); border-color: var(--rule); }
+.langs button.on { background: var(--accent); color: #fff; border-color: var(--accent); }
+.no-back { margin: 12px 0; }
+.nav { align-items: center; }
+
 /* Panel */
 .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 8px 0 12px; }
 .seats { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 0 12px; }
@@ -124,3 +135,7 @@ td.claims { white-space: nowrap; }
 .ind { margin: 2px 0; font-size: .875rem; } .ind.bad { color: var(--err); font-weight: 600; }
 select.mini { padding: 4px 6px; font-size: .85rem; width: auto; }
 .row > label { display: flex; align-items: center; gap: 6px; }
+
+/* Panel: survey preview */
+.preview-survey { max-width: 760px; margin: 16px auto; }
+.preview-survey section { border-top: 1px dashed var(--rule); padding-top: 12px; margin-top: 28px; }

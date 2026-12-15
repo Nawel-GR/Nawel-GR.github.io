@@ -1,7 +1,12 @@
-// Pre-session survey content (Spanish). Source: ~/Doctorado/ICMI/surveys/pre_session_survey.md (approved PDF,
+// Survey content: structure, answer keys and Spanish texts. English and French: contenido.en.js, contenido.fr.js,
+// with the same keys and option values (same answers stored in every language). Source: ~/Doctorado/ICMI/surveys/pre_session_survey.md (approved PDF,
 // 2026-12-10). Thesis statements: ~/Doctorado/Kialo/output/selection/chosen_claims_en_es.md.
 // The answer keys below are the column names of the CSV export: change a key only before data collection starts.
 window.ESTUDIO = (function () {
+  // Stance scale: -STANCE_MAX (strongly disagree) .. +STANCE_MAX (strongly agree), 0 = neutral. Used for the
+  // participant's own stance (pre and post) and the stance given to the others (post). Was 7 until 2026-12-15.
+  const STANCE_MAX = 2;
+  const VERSION_DATE = "2026-12-15";  // change it whenever a text or a scale changes
   // Claims shown after the central statement. Still to be chosen (protocol §12.3): replace the placeholders,
   // keeping the same order and wording as the paper/PDF version.
   const PLACEHOLDER_CLAIMS = [1, 2, 3, 4, 5].map((i) => `[Afirmación ${i}: por definir]`);
@@ -28,9 +33,9 @@ window.ESTUDIO = (function () {
   };
   for (const t of Object.values(theses)) if (!t.claims) t.claims = PLACEHOLDER_CLAIMS.slice();
 
-  // Statements of one thesis: T (central) first, then claims 1..n.
-  function statements(thesisId) {
-    const t = theses[thesisId];
+  // Statements of one thesis: T (central) first, then claims 1..n. Uses the Spanish texts unless given others.
+  function statements(thesisId, from) {
+    const t = (from || theses)[thesisId];
     return [{ id: "T", text: t.statement }].concat(t.claims.map((text, i) => ({ id: String(i + 1), text })));
   }
 
@@ -69,6 +74,11 @@ window.ESTUDIO = (function () {
   // Post-session survey text. Source: ~/Doctorado/ICMI/surveys/post_session_survey.md (approved 2026-12-10).
   const post = {
     title: "Encuesta posterior al debate",
+    steps: { intro: "Antes de comenzar", stance: "Tu opinión ahora", change: "¿Cambió tu opinión?",
+      others_stance: "Las otras personas", others_lr: "Posición política de las otras personas",
+      closeness: "Las otras personas y tú", end: "Para terminar" },
+    welcome: (minutes) => `Gracias por participar en el debate. Esta encuesta toma ${minutes}.`,
+    seatMap: "Plano de asientos",
     minutes: "entre 15 y 20 minutos",
     intro: [
       "Responde lo que piensas ahora. No intentes recordar lo que respondiste en la primera encuesta.",
@@ -98,6 +108,10 @@ window.ESTUDIO = (function () {
 
   const text = {
     title: "Encuesta previa al debate",
+    steps: { intro: "Antes de comenzar", stance: "Tu opinión sobre el tema", hold: "Cómo sostienes estas opiniones",
+      familiarity: "Tu cercanía con el tema", about: "Sobre ti", politics: "Opiniones políticas" },
+    welcome: (minutes, theme) => `Gracias por participar en este estudio. Esta encuesta toma ${minutes}. Te preguntamos tu ` +
+      `opinión sobre algunas afirmaciones sobre ${theme}, y algunos datos sobre ti.`,
     study: "Estudio de debates en grupo",
     minutes: "entre 15 y 20 minutos",
     intro: [
@@ -117,7 +131,9 @@ window.ESTUDIO = (function () {
     holdAnchors: ["Nada", "Mucho"],
     familiarity: (theme) => `Antes de hoy, ¿cuánto habías pensado o conversado sobre ${theme}?`,
     age: "Edad (años)",
+    ageRange: (a, b) => `La edad debe estar entre ${a} y ${b} años.`,
     gender: "Género",
+    genderDescribe: "Describe tu género",
     birthCountry: "País de nacimiento",
     residenceCountry: "País donde vives",
     nativeLanguages: "Lengua(s) materna(s)",
@@ -131,6 +147,71 @@ window.ESTUDIO = (function () {
     thanks: "¡Gracias! Te contactaremos para confirmar la fecha del debate.",
   };
 
-  return { theses, statements, options, answerKeys, postAnswerKeys, text, post, SEATS,
-    version: { pre: "pre-es-2026-12-11", post: "post-es-2026-12-11" } };
+  // Page texts: login, "Tus encuestas", navigation and messages.
+  const ui = {
+    locale: "es-CL",
+    pageTitle: "Encuestas del estudio",
+    language: "Idioma",
+    loading: "Cargando…",
+    demo: "DEMO: no se envía nada",
+    exit: "Salir",
+    // Shown before starting each survey
+    noBack: ["Tómate tu tiempo y lee con calma.", "Una vez que avances a la página siguiente, no podrás volver atrás " +
+      "ni cambiar tus respuestas."],
+    noBackShort: "Revisa tus respuestas: no podrás volver a esta página.",
+    start: "Comenzar",
+    next: "Siguiente",
+    step: (i, n) => `Paso ${i} de ${n}`,
+    missing: "Responde todas las preguntas para continuar. Las que faltan están marcadas.",
+    sendTitle: "Enviar",
+    send: "Enviar respuestas",
+    sending: "Enviando…",
+    incomplete: "Falta responder algunas preguntas.",
+    goPending: "Ir a la primera pendiente",
+    allDone: "Respondiste todas las preguntas.",
+    sendFinal: "Una vez enviadas, las respuestas no se pueden cambiar.",
+    expiredKept: "Tu sesión expiró. Vuelve a ingresar con tu código: tus respuestas siguen guardadas en esta pestaña.",
+    sendFailed: "No se pudo enviar. Revisa tu conexión e inténtalo de nuevo. Tus respuestas siguen guardadas en esta pestaña.",
+    loginIntro: "Ingresa tu código personal para responder tus encuestas.",
+    code: "Código de acceso",
+    codeHelp: "Es el código que te enviamos por correo. Puedes escribirlo con o sin guion.",
+    enter: "Entrar",
+    captchaLoad: "No se pudo cargar la verificación de seguridad. Recarga la página.",
+    captchaWait: "Espera un momento a que termine la verificación de seguridad.",
+    captchaFailed: "No pudimos completar la verificación de seguridad. Inténtalo de nuevo.",
+    badCode: "Código incorrecto. Revisa que lo escribiste igual que en el correo.",
+    locked: (time) => "Por seguridad, el ingreso quedó bloqueado por demasiados intentos" + (time ? ` hasta las ${time}` : "") +
+      ". Si necesitas entrar antes, escríbenos al correo desde el que recibiste tu código.",
+    noConnection: "No pudimos conectarnos. Revisa tu conexión e inténtalo de nuevo.",
+    homeTitle: "Tus encuestas",
+    homeFailed: "No pudimos cargar tus encuestas. Revisa tu conexión y recarga la página.",
+    expired: "Tu sesión expiró. Vuelve a ingresar con tu código.",
+    badThesis: "Hay un problema con tu inscripción. Escríbenos para revisarlo.",
+    doneText: "Enviada. ¡Gracias!",
+    available: "Disponible",
+    answer: "Responder",
+    done: "Enviada",
+    notYet: "Aún no",
+    postClosed: "Se habilita al terminar el debate.",
+    already: "Esta encuesta ya había sido enviada.",
+    autoExit: ["Por seguridad, la sesión se cerrará sola en ", " segundos."],
+    seeSurveys: "Ver mis encuestas",
+  };
+
+  const LANGS = { es: "Español", en: "English", fr: "Français" };
+  const packs = { es: { theses, options, text, post, ui } };
+  // Called by contenido.en.js and contenido.fr.js: { theses, placeholder(i), options, text, post, ui }.
+  function add(lang, pack) {
+    for (const t of Object.values(pack.theses)) if (!t.claims) t.claims = PLACEHOLDER_CLAIMS.map((_, i) => pack.placeholder(i + 1));
+    packs[lang] = pack;
+  }
+  // Everything a survey needs in one language (Spanish if the language is unknown).
+  function inLang(lang) {
+    const l = packs[lang] ? lang : "es", p = packs[l];
+    return Object.assign({ lang: l, SEATS, STANCE_MAX, statements: (id) => statements(id, p.theses), answerKeys, postAnswerKeys,
+      version: { pre: `pre-${l}-${VERSION_DATE}`, post: `post-${l}-${VERSION_DATE}` } }, p);
+  }
+
+  return { theses, statements, options, answerKeys, postAnswerKeys, text, post, ui, SEATS, STANCE_MAX, VERSION_DATE, LANGS,
+    add, in: inLang };
 })();
