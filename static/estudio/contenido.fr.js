@@ -88,7 +88,7 @@ window.ESTUDIO.add("fr", {
     positionsHelp: "Votre position personnelle n’est peut-être pas dans la liste. Même dans ce cas, choisissez et classez les 3 dont vous vous sentez le plus proche. Touchez une option pour lui donner la place suivante, et touchez-la de nouveau pour la retirer.",
     positionsMissing: "Classez 3 positions politiques ou choisissez « Je préfère ne pas répondre ».",
     positionOther: "Si vous vous identifiez à une position absente de la liste, écrivez-la ici.",
-    interestAnchors: ["Pas du tout", "Ni peu ni beaucoup", "Beaucoup"],
+    interestAnchors: ["Pas du tout", "Beaucoup"],
     preferNot: "Je préfère ne pas répondre",
     interest: "À quel point vous intéressez-vous à la politique ?",
     thanks: "Merci ! Nous vous contacterons pour confirmer la date du débat.",

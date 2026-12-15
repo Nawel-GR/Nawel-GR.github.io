@@ -177,7 +177,7 @@ window.ESTUDIO = (function () {
     positionsHelp: "Es posible que tu posición personal no esté en la lista. Aun así, elige y ordena las 3 que sientas más cercanas. Toca una opción para darle el siguiente lugar, y tócala de nuevo para quitarla.",
     positionsMissing: "Ordena 3 posiciones políticas o elige “Prefiero no decir”.",
     positionOther: "Si te identificas con una posición que no está en la lista, escríbela aquí.",
-    interestAnchors: ["Nada", "Ni poco ni mucho", "Mucho"],
+    interestAnchors: ["Nada", "Mucho"],
     preferNot: "Prefiero no decir",
     interest: "¿Cuánto te interesa la política?",
     thanks: "¡Gracias! Te contactaremos para confirmar la fecha del debate.",

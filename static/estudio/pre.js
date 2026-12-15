@@ -91,9 +91,9 @@ window.EstudioPre = function (thesisId, lang) {
           c.h("p", { class: "small" }, T.positionsHelp),
           c.ranking("pol_rank", S.options.positions, RANKED, { value: "na", label: T.preferNot })),
         c.h("div", { class: "card" }, c.textArea("pol_other", T.positionOther, T.optional)),
-        // -2 = not at all .. +2 = very much
+        // 1 = not at all .. 5 = very much
         c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(9), T.interest),
-          c.scaleBlock("pol_interest", c.range(-2, 2), c.range(-2, 2).map(c.signed), 0, T.interest, T.interestAnchors, "stance")),
+          c.scaleBlock("pol_interest", c.range(1, 5), c.range(1, 5), null, T.interest, T.interestAnchors, "stance")),
       ] },
   ];
 

@@ -88,7 +88,7 @@ window.ESTUDIO.add("en", {
     positionsHelp: "Your own position may not be on the list. Even so, choose and order the 3 that feel closest to you. Tap an option to give it the next place, and tap it again to remove it.",
     positionsMissing: "Put 3 political positions in order or choose “I prefer not to say”.",
     positionOther: "If you identify with a position that is not on the list, write it here.",
-    interestAnchors: ["Not at all", "Neither a little nor a lot", "Very much"],
+    interestAnchors: ["Not at all", "Very much"],
     preferNot: "I prefer not to say",
     interest: "How interested are you in politics?",
     thanks: "Thank you! We will contact you to confirm the date of the debate.",
