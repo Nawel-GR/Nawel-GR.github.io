@@ -42,8 +42,19 @@ window.ESTUDIO.add("fr", {
   },
   text: {
     title: "Questionnaire avant le débat",
-    steps: { intro: "Avant de commencer", stance: "Votre opinion sur le sujet", hold: "Comment vous tenez à ces opinions",
-      familiarity: "Votre familiarité avec le sujet", about: "À propos de vous", politics: "Opinions politiques" },
+    // Parts and sections, as in the paper version
+    parts: [
+      "Partie 0. Avant de commencer",
+      "Partie 1. Votre opinion sur le sujet",
+      "Partie 2. À propos de vous",
+    ],
+    steps: {
+      stance: "1a. Votre position",
+      hold: "1b. Comment vous tenez à ces opinions",
+      familiarity: "1c. Votre familiarité avec le sujet",
+      about: "2a. Informations générales",
+      politics: "2b. Opinions politiques",
+    },
     welcome: (minutes, theme) => `Merci de participer à cette étude. Ce questionnaire prend ${minutes}. Nous vous demandons ` +
       `votre opinion sur quelques affirmations concernant ${theme}, ainsi que quelques informations sur vous.`,
     study: "Étude sur les débats en groupe",
@@ -79,16 +90,27 @@ window.ESTUDIO.add("fr", {
     positionsMissing: "Classez 3 positions politiques ou choisissez « Je préfère ne pas répondre ».",
     positionOther: "Si vous vous identifiez à une position absente de la liste, écrivez-la ici.",
     interestAnchors: ["Pas du tout", "Ni peu ni beaucoup", "Beaucoup"],
-    leftRightAnchors: ["Extrême gauche", "Centre", "Extrême droite"],
     preferNot: "Je préfère ne pas répondre",
     interest: "À quel point vous intéressez-vous à la politique ?",
     thanks: "Merci ! Nous vous contacterons pour confirmer la date du débat.",
   },
   post: {
     title: "Questionnaire après le débat",
-    steps: { intro: "Avant de commencer", stance: "Votre opinion maintenant", change: "Votre opinion a-t-elle changé ?",
-      others_stance: "Les autres personnes", others_lr: "Position politique des autres personnes",
-      closeness: "Les autres personnes et vous", end: "Pour terminer" },
+    introTitle: "Avant de commencer",
+    // Parts and sections, as in the paper version
+    parts: [
+      "Partie 1. Votre opinion",
+      "Partie 2. Les autres personnes",
+      "Partie 3. Les autres personnes et vous",
+      "Partie 4. Commentaires",
+    ],
+    steps: {
+      stance: "1a. Votre opinion maintenant",
+      change: "1b. Votre opinion a-t-elle changé ?",
+      others_stance: "2a. Leur position à la fin de la conversation",
+      others_ideology: "2b. Leur proximité idéologique avec vous",
+      closeness: "3a. Leur relation avec vous avant aujourd’hui",
+    },
     welcome: (minutes) => `Merci d’avoir participé au débat. Ce questionnaire prend ${minutes}.`,
     seatMap: "Plan des places",
     minutes: "entre 15 et 20 minutes",
@@ -104,16 +126,16 @@ window.ESTUDIO.add("fr", {
     changeReason: "Si votre opinion a changé, qu’est-ce qui l’a fait changer ? Vous pouvez mentionner un argument et la place " +
       "de la personne qui l’a avancé.",
     optional: "(facultatif)",
-    othersStanceIntro: "Selon vous, où se situe chacune des autres personnes par rapport à l’affirmation centrale, d’après ce " +
-      "que vous avez vu et entendu pendant le débat ?",
-    othersLrIntro: "En politique, on parle parfois de « gauche » et de « droite ». Où situeriez-vous chacune des autres " +
-      "personnes sur cette échelle ?",
+    othersStanceIntro: "À la fin de la conversation, où situez-vous chacune des autres personnes par rapport à l’affirmation centrale ?",
+    othersIdeologyIntro: "Sur une échelle de 1 à 5, à quel point pensez-vous que chacune des autres personnes est idéologiquement proche de vous ?",
+    othersIdeologyAnchors: ["Pas du tout proche", "Très proche"],
     cantTell: "Je ne sais pas",
     seat: (x) => `Place ${x}`,
     closenessIntro: "Avant aujourd’hui, à quel point étiez-vous proche de chacune des autres personnes ?",
     closenessAnchors: ["Pas du tout proche", "Très proche"],
     didNotKnow: "Je ne connaissais pas cette personne avant aujourd’hui",
     naturalness: "À quel point le débat vous a-t-il semblé naturel, compte tenu des caméras et des microphones ?",
+    unsaid: "Avez-vous le sentiment qu’un argument n’a pas été avancé pendant le débat ? Si oui, lequel ? Vouliez-vous l’avancer vous-même ? Pourquoi ne l’avez-vous pas fait ?",
     comments: "Souhaitez-vous ajouter autre chose à propos du débat ?",
     thanks: "Merci de votre participation !",
   },
@@ -128,7 +150,6 @@ window.ESTUDIO.add("fr", {
       "en arrière ni modifier vos réponses."],
     noBackShort: "Vérifiez vos réponses : vous ne pourrez pas revenir à cette page.",
     start: "Commencer",
-    qnum: (n) => `Q${n}`,
     next: "Suivant",
     step: (i, n) => `Étape ${i} sur ${n}`,
     missing: "Répondez à toutes les questions pour continuer. Celles qui manquent sont signalées.",

@@ -42,8 +42,19 @@ window.ESTUDIO.add("en", {
   },
   text: {
     title: "Pre-debate survey",
-    steps: { intro: "Before you begin", stance: "Your opinion on the topic", hold: "How you hold these opinions",
-      familiarity: "Your familiarity with the topic", about: "About you", politics: "Political views" },
+    // Parts and sections, as in the paper version
+    parts: [
+      "Part 0. Before you begin",
+      "Part 1. Your opinion on the topic",
+      "Part 2. About you",
+    ],
+    steps: {
+      stance: "1a. Your position",
+      hold: "1b. How you hold these opinions",
+      familiarity: "1c. Your familiarity with the topic",
+      about: "2a. General information",
+      politics: "2b. Political views",
+    },
     welcome: (minutes, theme) => `Thank you for taking part in this study. This survey takes ${minutes}. We ask for your ` +
       `opinion on some statements about ${theme}, and for some information about you.`,
     study: "Group debate study",
@@ -79,16 +90,27 @@ window.ESTUDIO.add("en", {
     positionsMissing: "Put 3 political positions in order or choose “I prefer not to say”.",
     positionOther: "If you identify with a position that is not on the list, write it here.",
     interestAnchors: ["Not at all", "Neither a little nor a lot", "Very much"],
-    leftRightAnchors: ["Far left", "Centre", "Far right"],
     preferNot: "I prefer not to say",
     interest: "How interested are you in politics?",
     thanks: "Thank you! We will contact you to confirm the date of the debate.",
   },
   post: {
     title: "Post-debate survey",
-    steps: { intro: "Before you begin", stance: "Your opinion now", change: "Did your opinion change?",
-      others_stance: "The other participants", others_lr: "Political position of the other participants",
-      closeness: "The other participants and you", end: "To finish" },
+    introTitle: "Before you begin",
+    // Parts and sections, as in the paper version
+    parts: [
+      "Part 1. Your opinion",
+      "Part 2. The other participants",
+      "Part 3. The other participants and you",
+      "Part 4. Comments",
+    ],
+    steps: {
+      stance: "1a. Your opinion now",
+      change: "1b. Did your opinion change?",
+      others_stance: "2a. Their position at the end of the conversation",
+      others_ideology: "2b. Their ideological closeness to you",
+      closeness: "3a. Their relationship with you before today",
+    },
     welcome: (minutes) => `Thank you for taking part in the debate. This survey takes ${minutes}.`,
     seatMap: "Seating plan",
     minutes: "between 15 and 20 minutes",
@@ -104,16 +126,16 @@ window.ESTUDIO.add("en", {
     changeReason: "If your opinion changed, what made it change? You can mention an argument and the seat of the person " +
       "who made it.",
     optional: "(optional)",
-    othersStanceIntro: "Where do you think each of the other participants stands on the central statement, based on what " +
-      "you saw and heard in the debate?",
-    othersLrIntro: "In politics, people sometimes talk of “left” and “right”. Where would you place each of the other " +
-      "participants on this scale?",
+    othersStanceIntro: "At the end of the conversation, where do you place each of the other participants on the central statement?",
+    othersIdeologyIntro: "On a scale from 1 to 5, how close to you ideologically do you think each of the other participants is?",
+    othersIdeologyAnchors: ["Not close at all", "Very close"],
     cantTell: "Can’t tell",
     seat: (x) => `Seat ${x}`,
     closenessIntro: "Before today, how close were you to each of the other participants?",
     closenessAnchors: ["Not close at all", "Very close"],
     didNotKnow: "I did not know them before today",
     naturalness: "How natural did the debate feel, given the cameras and microphones?",
+    unsaid: "Do you feel that some argument was not made in the debate? If so, which one? Did you want to make it yourself? Why didn’t you?",
     comments: "Is there anything else you would like to tell us about the debate?",
     thanks: "Thank you for your participation!",
   },
@@ -128,7 +150,6 @@ window.ESTUDIO.add("en", {
       "or change your answers."],
     noBackShort: "Check your answers: you cannot come back to this page.",
     start: "Start",
-    qnum: (n) => `Q${n}`,
     next: "Next",
     step: (i, n) => `Step ${i} of ${n}`,
     missing: "Answer all the questions to continue. The missing ones are highlighted.",

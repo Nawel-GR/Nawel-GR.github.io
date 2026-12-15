@@ -4,13 +4,13 @@ window.EstudioPre = function (thesisId, lang) {
   const S = window.ESTUDIO.in(lang), T = S.text, ui = S.ui, M = S.STANCE_MAX;
   const thesis = S.theses[thesisId];
   const statements = S.statements(thesisId);
-  const Q = (n) => window.EstudioEngine.qn(ui, n);
+  const Q = window.EstudioEngine.qn;
   const RANKED = 3;  // political positions to put in order
   const AGE = [18, 100];  // accepted age range (adult participants)
   const stmtHead = (h, s) => h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text);
 
   const intro = {
-    id: "intro", title: T.steps.intro,
+    id: "intro", title: T.parts[0],
     ready: (a) => a.consent === true,
     body: (c) => {
       const h = c.h;
@@ -30,14 +30,14 @@ window.EstudioPre = function (thesisId, lang) {
   };
 
   const steps = [
-    { id: "stance", title: T.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
-        c.h("p", {}, Q(1), T.stanceIntro),
+    { id: "stance", title: T.parts[1], sub: T.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
+        c.h("p", {}, T.stanceIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
           c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors, "stance"))),
       ] },
-    { id: "hold", title: T.steps.hold,
+    { id: "hold", title: T.parts[1], sub: T.steps.hold,
       keys: () => statements.flatMap((s) => [`sure_${s.id}`, `important_${s.id}`]), body: (c) => [
-        c.h("p", {}, Q(2), T.holdIntro),
+        c.h("p", {}, T.holdIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
           c.h("div", { class: "pair" },
             c.h("div", {}, c.h("p", { class: "sub" }, T.sure),
@@ -45,12 +45,12 @@ window.EstudioPre = function (thesisId, lang) {
             c.h("div", {}, c.h("p", { class: "sub" }, T.important),
               c.scaleBlock(`important_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.important, T.holdAnchors, "short"))))),
       ] },
-    { id: "familiarity", title: T.steps.familiarity, keys: () => ["familiarity"], body: (c) => [
-        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(3), T.familiarity(thesis.theme)),
+    { id: "familiarity", title: T.parts[1], sub: T.steps.familiarity, keys: () => ["familiarity"], body: (c) => [
+        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, T.familiarity(thesis.theme)),
           c.choices("familiarity", S.options.familiarity)),
-        c.h("div", { class: "card" }, c.textArea("familiarity_text", [Q(4), T.familiarityText], T.optional)),
+        c.h("div", { class: "card" }, c.textArea("familiarity_text", T.familiarityText, T.optional)),
       ] },
-    { id: "about", title: T.steps.about,
+    { id: "about", title: T.parts[2], sub: T.steps.about,
       keys: () => ["age", "gender", "birth_country", "residence_country", "native_languages", "education", "occupation"],
       check: (a) => {
         const missing = [];
@@ -72,27 +72,27 @@ window.EstudioPre = function (thesisId, lang) {
           }
         });
         return h("div", { class: "card" },
-          c.textField("age", [Q(5), T.age], "number", { min: AGE[0], max: AGE[1] }),
-          h("div", { class: "field" }, h("span", { class: "q" }, Q(6), T.gender),
+          c.textField("age", [Q(1), T.age], "number", { min: AGE[0], max: AGE[1] }),
+          h("div", { class: "field" }, h("span", { class: "q" }, Q(2), T.gender),
             c.choices("gender", S.options.gender, { after: "describe", el: h("div", { class: "extra" }, describe) })),
-          c.textField("birth_country", [Q(7), T.birthCountry]),
-          c.textField("residence_country", [Q(8), T.residenceCountry]),
-          c.textField("native_languages", [Q(9), T.nativeLanguages]),
-          h("div", { class: "field" }, h("span", { class: "q" }, Q(10), T.education), c.choices("education", S.options.education)),
-          c.textField("occupation", [Q(11), T.occupation]));
+          c.textField("birth_country", [Q(3), T.birthCountry]),
+          c.textField("residence_country", [Q(4), T.residenceCountry]),
+          c.textField("native_languages", [Q(5), T.nativeLanguages]),
+          h("div", { class: "field" }, h("span", { class: "q" }, Q(6), T.education), c.choices("education", S.options.education)),
+          c.textField("occupation", [Q(7), T.occupation]));
       } },
-    { id: "politics", title: T.steps.politics, keys: () => ["pol_interest"],
+    { id: "politics", title: T.parts[2], sub: T.steps.politics, keys: () => ["pol_interest"],
       check: (a) => {
         const done = a.pol_rank_1 === "na" || Array.from({ length: RANKED }, (_, i) => a[`pol_rank_${i + 1}`]).every((v) => v != null);
         return { missing: done ? [] : ["pol_rank"], message: done ? null : T.positionsMissing };
       },
       body: (c) => [
-        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(12), T.positions),
+        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(8), T.positions),
           c.h("p", { class: "small" }, T.positionsHelp),
           c.ranking("pol_rank", S.options.positions, RANKED, { value: "na", label: T.preferNot })),
-        c.h("div", { class: "card" }, c.textArea("pol_other", [Q(13), T.positionOther], T.optional)),
+        c.h("div", { class: "card" }, c.textArea("pol_other", T.positionOther, T.optional)),
         // -2 = not at all .. +2 = very much
-        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(14), T.interest),
+        c.h("div", { class: "card" }, c.h("p", { class: "statement" }, Q(9), T.interest),
           c.scaleBlock("pol_interest", c.range(-2, 2), c.range(-2, 2).map(c.signed), 0, T.interest, T.interestAnchors, "stance")),
       ] },
   ];

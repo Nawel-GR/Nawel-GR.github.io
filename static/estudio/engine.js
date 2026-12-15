@@ -111,15 +111,17 @@ window.EstudioEngine = (function () {
     return { h, A, set, go, scale, scaleBlock, anchors, choices, ranking, textField, textArea, range, signed };
   }
 
-  // Question number, shown before every question ("P1", "Q1").
-  const qn = (ui, n) => h("span", { class: "qn" }, ui.qnum(n));
+  // Question number or code, as in the paper version ("8", "4b").
+  const qn = (n) => h("span", { class: "qn" }, String(n));
+  // Headings of a page: the part ("Parte 1. …") and, if any, its section ("1b. …").
+  const heads = (step) => [h("h2", {}, step.title), step.sub ? h("h3", {}, step.sub) : null];
 
   // Notice of the first page: take your time, no going back.
   const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1]);
 
   // opts: { app, title, ui (texts), lang, banner(isIntro), steps, answerKeys, storeKey, intro (first step, with its own
   //         start button), onSubmit(payload) -> Promise, onDone(), onExpired() }
-  // A step: { id, title, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
+  // A step: { id, title, sub?, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
   function createSurvey(opts) {
     const app = opts.app, ui = opts.ui;
     const store = window.sessionStorage;
@@ -197,7 +199,7 @@ window.EstudioEngine = (function () {
         h("div", { class: "progress", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 },
           h("div", { style: `width:${pct}%` })),
         h("p", { class: "muted small" }, ui.step(st.step + 1, steps.length)),
-        h("h2", {}, step.title),
+        ...heads(step).filter(Boolean),
         ...[body].flat(Infinity).filter(Boolean),
         ...nav,
       );
@@ -220,7 +222,7 @@ window.EstudioEngine = (function () {
         started_at: st.startedAt,
         submitted_at_client: now.toISOString(),
         duration_s: Math.round((now - new Date(st.startedAt)) / 1000),
-        step_seconds: steps.map((s, i) => ({ id: s.id, step: s.title, seconds: st.stepSeconds[String(i)] || 0 })),
+        step_seconds: steps.map((s, i) => ({ id: s.id, step: s.sub || s.title, seconds: st.stepSeconds[String(i)] || 0 })),
       };
       try {
         await opts.onSubmit(payload);
@@ -247,7 +249,7 @@ window.EstudioEngine = (function () {
       h("div", { class: "nav" }, h("span"), h("button", { disabled: true }, ui.send))] };
     const steps = [opts.intro].concat(opts.steps, [final]);
     return h("div", { class: "preview-survey", lang: opts.lang }, h("h1", {}, opts.title), steps.map((s, i) => h("section", {},
-      h("p", { class: "muted small" }, ui.step(i + 1, steps.length)), h("h2", {}, s.title),
+      h("p", { class: "muted small" }, ui.step(i + 1, steps.length)), heads(s),
       [s.body(ctx)].flat(Infinity).filter(Boolean),
       i > 0 && s !== final ? h("div", { class: "nav" }, h("span", { class: "small muted" }, ui.noBackShort),
         h("button", { disabled: true }, ui.next)) : null)));

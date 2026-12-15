@@ -77,16 +77,28 @@ window.ESTUDIO = (function () {
     const ids = statements(thesisId).map((s) => s.id);
     return ids.map((i) => `stance_${i}`)
       .concat(ids.map((i) => `change_${i}`), ["change_reason"])
-      .concat(SEATS.map((x) => `others_stance_${x}`), SEATS.map((x) => `others_lr_${x}`))
-      .concat(SEATS.map((x) => `closeness_${x}`), ["naturalness", "comments"]);
+      .concat(SEATS.map((x) => `others_stance_${x}`), SEATS.map((x) => `others_ideology_${x}`))
+      .concat(SEATS.map((x) => `closeness_${x}`), ["naturalness", "unsaid_argument", "comments"]);
   }
 
   // Post-session survey text. Source: ~/Doctorado/ICMI/surveys/post_session_survey.md (approved 2026-12-10).
   const post = {
     title: "Encuesta posterior al debate",
-    steps: { intro: "Antes de comenzar", stance: "Tu opinión ahora", change: "¿Cambió tu opinión?",
-      others_stance: "Las otras personas", others_lr: "Posición política de las otras personas",
-      closeness: "Las otras personas y tú", end: "Para terminar" },
+    introTitle: "Antes de comenzar",
+    // Parts and sections, as in the paper version
+    parts: [
+      "Parte 1. Tu opinión",
+      "Parte 2. Las otras personas",
+      "Parte 3. Las otras personas y tú",
+      "Parte 4. Comentarios",
+    ],
+    steps: {
+      stance: "1a. Tu opinión ahora",
+      change: "1b. ¿Cambió tu opinión?",
+      others_stance: "2a. Su postura al final de la conversación",
+      others_ideology: "2b. Su cercanía ideológica contigo",
+      closeness: "3a. Su relación contigo antes de hoy",
+    },
     welcome: (minutes) => `Gracias por participar en el debate. Esta encuesta toma ${minutes}.`,
     seatMap: "Plano de asientos",
     minutes: "entre 15 y 20 minutos",
@@ -102,24 +114,35 @@ window.ESTUDIO = (function () {
     changeReason: "Si tu opinión cambió, ¿qué te hizo cambiar? Puedes mencionar un argumento y el asiento de la " +
       "persona que lo dijo.",
     optional: "(opcional)",
-    othersStanceIntro: "¿Dónde crees que está cada una de las otras personas respecto de la afirmación central, " +
-      "según lo que viste y escuchaste en el debate?",
-    othersLrIntro: "En política, a veces se habla de “izquierda” y “derecha”. ¿Dónde ubicarías a cada una de las " +
-      "otras personas en esta escala?",
+    othersStanceIntro: "Al final de la conversación, ¿dónde posicionas a cada una de las otras personas respecto de la afirmación central?",
+    othersIdeologyIntro: "En una escala de 1 a 5, ¿qué tan cerca de ti crees que está ideológicamente cada una de las otras personas?",
+    othersIdeologyAnchors: ["Nada cerca", "Muy cerca"],
     cantTell: "No sé",
     seat: (x) => `Asiento ${x}`,
     closenessIntro: "Antes de hoy, ¿qué tan cercana era tu relación con cada una de las otras personas?",
     closenessAnchors: ["Nada cercana", "Muy cercana"],
     didNotKnow: "No la conocía antes de hoy",
     naturalness: "¿Qué tan natural se sintió el debate, considerando las cámaras y los micrófonos?",
+    unsaid: "¿Sientes que algún argumento no se dijo en el debate? Si es así, ¿cuál? ¿Querías decirlo tú? ¿Por qué no lo hiciste?",
     comments: "¿Hay algo más que quieras contarnos sobre el debate?",
     thanks: "¡Gracias por tu participación!",
   };
 
   const text = {
     title: "Encuesta previa al debate",
-    steps: { intro: "Antes de comenzar", stance: "Tu opinión sobre el tema", hold: "Cómo sostienes estas opiniones",
-      familiarity: "Tu cercanía con el tema", about: "Sobre ti", politics: "Opiniones políticas" },
+    // Parts and sections, as in the paper version
+    parts: [
+      "Parte 0. Antes de comenzar",
+      "Parte 1. Tu opinión sobre el tema",
+      "Parte 2. Sobre ti",
+    ],
+    steps: {
+      stance: "1a. Tu postura",
+      hold: "1b. Cómo sostienes estas opiniones",
+      familiarity: "1c. Tu cercanía con el tema",
+      about: "2a. Información general",
+      politics: "2b. Opiniones políticas",
+    },
     welcome: (minutes, theme) => `Gracias por participar en este estudio. Esta encuesta toma ${minutes}. Te preguntamos tu ` +
       `opinión sobre algunas afirmaciones sobre ${theme}, y algunos datos sobre ti.`,
     study: "Estudio de debates en grupo",
@@ -156,7 +179,6 @@ window.ESTUDIO = (function () {
     positionsMissing: "Ordena 3 posiciones políticas o elige “Prefiero no decir”.",
     positionOther: "Si te identificas con una posición que no está en la lista, escríbela aquí.",
     interestAnchors: ["Nada", "Ni poco ni mucho", "Mucho"],
-    leftRightAnchors: ["Extrema izquierda", "Centro", "Extrema derecha"],
     preferNot: "Prefiero no decir",
     interest: "¿Cuánto te interesa la política?",
     thanks: "¡Gracias! Te contactaremos para confirmar la fecha del debate.",
@@ -175,7 +197,6 @@ window.ESTUDIO = (function () {
       "ni cambiar tus respuestas."],
     noBackShort: "Revisa tus respuestas: no podrás volver a esta página.",
     start: "Comenzar",
-    qnum: (n) => `P${n}`,
     next: "Siguiente",
     step: (i, n) => `Paso ${i} de ${n}`,
     missing: "Responde todas las preguntas para continuar. Las que faltan están marcadas.",
