@@ -10,9 +10,13 @@
   const h = window.EstudioEngine.h;
   const app = document.getElementById("app");
   const SKEY = "estudio-admin-session";
+  // Local preview: on localhost only, ?preview=1 opens the "Vista previa" tab without signing in (it needs no data;
+  // every other tab still needs Supabase, and RLS protects the data anyway). Has no effect on nawel.cl.
+  const LOCAL_PREVIEW = ["localhost", "127.0.0.1"].includes(location.hostname) &&
+    new URLSearchParams(location.search).get("preview") === "1";
   const ALPHABET = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";  // no 0/O, 1/I/L
   const SEATS = S.SEATS;
-  const FAST = Object.assign({ pre: 360, post: 300 }, C.fastSeconds || {});
+  const FAST = Object.assign({ pre: 480, post: 300 }, C.fastSeconds || {});
   const studyLink = `${location.origin}${location.pathname.replace(/admin\/?(index\.html)?$/, "")}`;
 
   const fmt = (t) => (t ? new Date(t).toLocaleString("es-CL", { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -62,7 +66,7 @@
   let mail = { checked: false, configured: false, from: "" };       // automatic sending (estudio-email)
   const openMails = new Set();
   async function load() {
-    const [participants, sessions, responses, ips, contacts, emails, settings] = await Promise.all([
+    const [participants, sessions, responses, ips, contacts, emails, settings, drafts] = await Promise.all([
       api("participants?select=*&order=participant_code"),
       api("sessions?select=*&order=id"),
       api("responses?select=participant_code,survey,session_id,duration_s,submitted_at,payload&order=submitted_at"),
@@ -70,11 +74,16 @@
       api("contacts?select=*"),
       api("email_log?select=*&order=sent_at.desc"),
       api("settings?select=*").catch(() => null),  // null until phase2.sql is run
+      api("drafts?select=participant_code,survey,version,updated_at,step:state->step").catch(() => []),  // phase3.sql
     ]);
-    D = { participants, sessions, responses, ips, contacts, emails, needsSetup: settings === null,
+    D = { participants, sessions, responses, ips, contacts, emails, drafts: drafts || [], needsSetup: settings === null,
       settings: Object.fromEntries((settings || []).map((x) => [x.key, x.value])) };
   }
   const resp = (code, survey) => D.responses.find((r) => r.participant_code === code && r.survey === survey);
+  const draftOf = (code, survey) => (D.drafts || []).find((r) => r.participant_code === code && r.survey === survey);
+  // Started, not sent: step reached (1 = consent page) and last save.
+  const draftPill = (d) => h("span", { class: "pill open", title: `Versión ${d.version}` },
+    `En curso · paso ${Number(d.step) + 1} · ${fmt(d.updated_at)}`);
   const sessionOf = (id) => D.sessions.find((s) => s.id === id);
 
   async function refresh(msg) {
@@ -142,6 +151,9 @@
   }
 
   function render() {
+    if (LOCAL_PREVIEW) return app.replaceChildren(h("h1", {}, "Panel del estudio · vista previa local"),
+      h("div", { class: "notice" }, "Solo en localhost y sin datos: aquí funciona únicamente la vista previa de las encuestas."),
+      ...[previewView()].flat(Infinity).filter(Boolean));
     const locks = lockRows().length;
     const tabs = [["participants", "Participantes"], ["pre", "Pre por tesis"], ["groups", "Grupos"], ["sessions", "Sesiones"],
       ["emails", "Correos"], ["preview", "Vista previa"], ["locks", `Bloqueos${locks ? ` (${locks})` : ""}`], ["responses", "Respuestas"]];
@@ -169,8 +181,12 @@
     if (survey === "post") {
       const s = sessionOf(p.session_id);
       if (!s) return h("span", { class: "muted small" }, "sin sesión");
+      const dp = draftOf(p.participant_code, "post");
+      if (dp) return draftPill(dp);
       return h("span", { class: "pill" + (s.post_open ? " open" : "") }, s.post_open ? "Abierta" : "Cerrada");
     }
+    const d = draftOf(p.participant_code, "pre");
+    if (d) return draftPill(d);
     return p.first_login_at ? h("span", { class: "pill open" }, "Ingresó " + fmt(p.first_login_at)) : h("span", { class: "pill" }, "Pendiente");
   }
 
@@ -555,7 +571,7 @@
     es: {
       pre: { subject: "Estudio de debates en grupo: tu código para la encuesta",
         body: "Hola {nombre}:\n\nGracias por aceptar participar en el estudio de debates en grupo. Antes del debate te pedimos " +
-          "responder una encuesta (toma entre 15 y 20 minutos).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
+          "responder una encuesta (toma entre 20 y 30 minutos; puedes pausarla y continuar después).\n\n1. Entra a {enlace}\n2. Escribe tu código de acceso: {codigo}\n\n" +
           "El código es personal: por favor no lo compartas. Si tienes dudas, responde este correo.\n\nSaludos,\nEquipo del estudio" },
       post: { subject: "Estudio de debates en grupo: encuesta final",
         body: "Hola {nombre}:\n\nGracias por participar en el debate del {fecha}. Para terminar, te pedimos responder una " +
@@ -565,7 +581,7 @@
     en: {
       pre: { subject: "Group debate study: your code for the survey",
         body: "Hello {nombre}:\n\nThank you for agreeing to take part in the group debate study. Before the debate, we ask you to " +
-          "answer a survey (it takes between 15 and 20 minutes).\n\n1. Go to {enlace}\n2. Type your access code: {codigo}\n\n" +
+          "answer a survey (it takes between 20 and 30 minutes; you can pause it and continue later).\n\n1. Go to {enlace}\n2. Type your access code: {codigo}\n\n" +
           "The code is personal: please do not share it. If you have any questions, reply to this e-mail.\n\nBest regards,\nThe study team" },
       post: { subject: "Group debate study: final survey",
         body: "Hello {nombre}:\n\nThank you for taking part in the debate on {fecha}. To finish, we ask you to answer one " +
@@ -575,7 +591,7 @@
     fr: {  // draft translation, to be checked by a French speaker
       pre: { subject: "Étude sur les débats en groupe : votre code pour le questionnaire",
         body: "Bonjour {nombre},\n\nMerci d’avoir accepté de participer à l’étude sur les débats en groupe. Avant le débat, nous vous " +
-          "demandons de répondre à un questionnaire (entre 15 et 20 minutes).\n\n1. Allez sur {enlace}\n2. Saisissez votre code d’accès : {codigo}\n\n" +
+          "demandons de répondre à un questionnaire (entre 20 et 30 minutes ; vous pouvez le mettre en pause et reprendre plus tard).\n\n1. Allez sur {enlace}\n2. Saisissez votre code d’accès : {codigo}\n\n" +
           "Ce code est personnel : merci de ne pas le partager. Pour toute question, répondez à cet e-mail.\n\nCordialement,\nL’équipe de l’étude" },
       post: { subject: "Étude sur les débats en groupe : questionnaire final",
         body: "Bonjour {nombre},\n\nMerci d’avoir participé au débat du {fecha}. Pour terminer, nous vous demandons de répondre à un " +
@@ -1006,7 +1022,7 @@
       D.participants.filter((p) => p.session_id === s.id && p.seat).sort((a, b) => a.seat.localeCompare(b.seat))
         .map((p) => `${p.seat}:${p.participant_code}`).join(" "), s.created_at]));
     const backup = JSON.stringify({ exported_at: new Date().toISOString(), participants: D.participants, sessions: D.sessions,
-      responses: D.responses, ip_attempts: D.ips, contacts: D.contacts, email_log: D.emails, settings: D.settings }, null, 1);
+      responses: D.responses, drafts: D.drafts, ip_attempts: D.ips, contacts: D.contacts, email_log: D.emails, settings: D.settings }, null, 1);
     const te = new TextEncoder();
     const files = [["pre.csv", surveyCsv("pre")], ["post.csv", surveyCsv("post")], ["participantes.csv", participants],
       ["sesiones.csv", sessions], ["respaldo.json", backup]].map(([name, text]) => ({ name, data: te.encode(text) }));
@@ -1048,7 +1064,8 @@
     return new Blob(parts.concat(central, [end]), { type: "application/zip" });
   }
 
-  if (!C.supabaseUrl) {
+  if (LOCAL_PREVIEW) render();
+  else if (!C.supabaseUrl) {
     app.replaceChildren(h("h1", {}, "Panel del estudio"), h("div", { class: "notice" }, "Falta configurar Supabase en estudio/config.js."));
   } else if (session) refresh();
   else loginView();

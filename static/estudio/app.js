@@ -1,5 +1,6 @@
 // Study page (nawel.cl/estudio): access code + CAPTCHA -> "Tus encuestas" (pre / post) -> survey -> sign out.
-// The session token lives in sessionStorage only, and signing out clears everything (shared tablets).
+// The session token lives in sessionStorage only, and signing out clears this tab (shared tablets). Unsent answers are
+// also saved on the server at every "Siguiente" (drafts, phase3.sql), so a person who leaves continues later with the code.
 // Language: what the person picks, else ?lang= in the link, else the one set in the panel, else Spanish. It can be
 // changed until a survey is started; a started survey is always resumed in its own language.
 (function () {
@@ -60,6 +61,8 @@
       },
       status: () => rpc("get_status", { p_token: token }),
       submit: (survey, payload) => rpc("submit_survey", { p_token: token, p_survey: survey, p_payload: payload }),
+      saveDraft: (survey, version, state) => rpc("save_draft", { p_token: token, p_survey: survey, p_version: version, p_state: state }),
+      getDraft: (survey) => rpc("get_draft", { p_token: token, p_survey: survey }),
       logout: () => rpc("logout", { p_token: token }).catch(() => null),
     };
   }
@@ -115,10 +118,26 @@
         if (!p) throw new Error("invalid_session");
         if (p[survey] === "done") throw new Error("already_submitted");
         p[survey] = "done";
+        if (p.drafts) delete p.drafts[survey];
         db.sent.push({ survey, payload });
         save();
         console.log("[estudio demo] payload", survey, payload);
         return { ok: true };
+      },
+      async saveDraft(survey, version, state) {
+        const p = db.people[db.tokens[token]];
+        if (!p) throw new Error("invalid_session");
+        if (p[survey] === "done") throw new Error("already_submitted");
+        if (params.get("failsave") === "1") throw new Error("network");  // to test the "not saved" notice
+        p.drafts = p.drafts || {};
+        p.drafts[survey] = { version, state, updated_at: new Date().toISOString() };
+        save();
+        return { ok: true };
+      },
+      async getDraft(survey) {
+        const p = db.people[db.tokens[token]];
+        if (!p) throw new Error("invalid_session");
+        return (p.drafts && p.drafts[survey]) || null;
       },
       async logout() { delete db.tokens[token]; save(); },
     };
@@ -239,26 +258,36 @@
     if (!S.theses[st.thesis_id]) {
       return app.replaceChildren(topbar(true), h("div", { class: "notice err" }, ui.badThesis));
     }
-    const card = (title, state, onOpen, closedText) => h("div", { class: "card survey-card" },
+    // A survey started and not sent (draft on the server) can be continued where it was left.
+    const drafts = {};
+    await Promise.all(["pre", "post"].filter((k) => st[k] === "open").map((k) =>
+      api.getDraft(k).then((d) => { if (usable(d)) drafts[k] = d; }, () => null)));
+    const card = (title, state, onOpen, closedText, started) => h("div", { class: "card survey-card" },
       h("div", {}, h("strong", {}, title), h("p", { class: "small muted" },
-        state === "done" ? ui.doneText : state === "open" ? ui.available : closedText)),
-      state === "open" ? h("button", { onclick: onOpen }, ui.answer)
+        state === "done" ? ui.doneText : state === "open" ? (started ? ui.inProgress : ui.available) : closedText)),
+      state === "open" ? h("button", { onclick: onOpen }, started ? ui.continueSurvey : ui.answer)
         : state === "done" ? h("span", { class: "pill ok" }, ui.done) : h("span", { class: "pill" }, ui.notYet));
     app.replaceChildren(topbar(true, () => home()), h("h1", {}, ui.homeTitle),
-      card(L.text.title, st.pre, () => run("pre", st), ""),
-      card(L.post.title, st.post, () => run("post", st), ui.postClosed),
+      card(L.text.title, st.pre, () => run("pre", st, drafts.pre), "", !!drafts.pre),
+      card(L.post.title, st.post, () => run("post", st, drafts.post), ui.postClosed, !!drafts.post),
       h("div", { class: "nav" }, h("span"), h("button", { class: "secondary", onclick: () => logout() }, ui.exit)));
   }
 
-  function run(kind, st) {
+  // A server draft is resumed only if it was saved with the current version of the texts (same VERSION_DATE).
+  const usable = (d) => !!(d && d.state && d.state.answers && String(d.version || "").endsWith(S.VERSION_DATE));
+
+  function run(kind, st, remote) {
     const storeKey = `estudio-${kind}-${S.VERSION_DATE}`;  // a draft of an older version (other scale) is never resumed
     let draft = null;
     try { draft = JSON.parse(sessionStorage.getItem(storeKey)); } catch (e) { /* none */ }
+    const initial = usable(remote) ? remote.state : null;
+    if (initial && (!draft || (initial.savedAt || 0) >= (draft.savedAt || 0))) draft = initial;
     if (draft && draft.step > 0 && known(draft.lang)) useLang(draft.lang);
     const def = kind === "pre" ? window.EstudioPre(st.thesis_id, lang) : window.EstudioPost(st.thesis_id, st.seat, st.seats || [], lang);
     E.createSurvey({
       app, title: def.title, ui, lang, banner: (isIntro) => topbar(true, isIntro ? () => run(kind, st) : null), intro: def.intro, steps: def.steps,
-      answerKeys: def.answerKeys, storeKey,
+      answerKeys: def.answerKeys, storeKey, initial,
+      onSave: (state) => api.saveDraft(kind, def.version, state),
       onSubmit: (payload) => api.submit(kind, Object.assign({ survey_version: def.version, thesis_id: st.thesis_id,
         statements: def.statements }, def.extra || {}, payload)),
       onExpired: expired,

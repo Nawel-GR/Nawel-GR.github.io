@@ -7,7 +7,8 @@ window.EstudioPre = function (thesisId, lang) {
   const Q = window.EstudioEngine.qn;
   const RANKED = 3;  // political positions to put in order
   const AGE = [18, 100];  // accepted age range (adult participants)
-  const stmtHead = (h, s) => h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text);
+  const stmtHead = (h, s) => [h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text),
+    s.info ? h("details", { class: "context" }, h("summary", {}, s.info.label), h("p", {}, s.info.text)) : null];
 
   const intro = {
     id: "intro", title: T.parts[0],
@@ -29,13 +30,30 @@ window.EstudioPre = function (thesisId, lang) {
     },
   };
 
+  // Part 1: Big Five Inventory (44 items, 1–5), first after the consent so that the topic questions cannot bias it.
+  // Shown in the order of the validated form of the language, in two pages of 22; stored as bfi_NN (English number).
+  const B = S.bfi, BFI_PAGE = 22;
+  const bfiStep = (page) => {
+    const items = B.items.slice(page * BFI_PAGE, (page + 1) * BFI_PAGE);
+    return { id: `bfi${page + 1}`, title: T.parts[1], sub: T.steps[`bfi${page + 1}`],
+      keys: () => items.map(([n]) => S.bfiKey(n)), body: (c) => [
+        page === 0 ? c.h("p", {}, B.instructions) : null,
+        c.h("p", { class: "statement" }, B.stem),
+        items.map(([n, text], i) => c.h("div", { class: "card" },
+          c.h("p", { class: "statement" }, c.h("span", { class: "tag" }, String(page * BFI_PAGE + i + 1)), " ", text),
+          c.scaleBlock(S.bfiKey(n), c.range(1, 5), c.range(1, 5), 3, `${B.stem} ${text}`, B.labels, "stance bfi"))),
+      ] };
+  };
+
   const steps = [
-    { id: "stance", title: T.parts[1], sub: T.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
+    bfiStep(0),
+    bfiStep(1),
+    { id: "stance", title: T.parts[2], sub: T.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
         c.h("p", {}, T.stanceIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
           c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors, "stance"))),
       ] },
-    { id: "hold", title: T.parts[1], sub: T.steps.hold,
+    { id: "hold", title: T.parts[2], sub: T.steps.hold,
       keys: () => statements.flatMap((s) => [`sure_${s.id}`, `important_${s.id}`]), body: (c) => [
         c.h("p", {}, T.holdIntro),
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
@@ -45,12 +63,12 @@ window.EstudioPre = function (thesisId, lang) {
             c.h("div", {}, c.h("p", { class: "sub" }, T.important),
               c.scaleBlock(`important_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.important, T.holdAnchors, "short"))))),
       ] },
-    { id: "familiarity", title: T.parts[1], sub: T.steps.familiarity, keys: () => ["familiarity"], body: (c) => [
+    { id: "familiarity", title: T.parts[2], sub: T.steps.familiarity, keys: () => ["familiarity"], body: (c) => [
         c.h("div", { class: "card" }, c.h("p", { class: "statement" }, T.familiarity(thesis.theme)),
           c.choices("familiarity", S.options.familiarity)),
         c.h("div", { class: "card" }, c.textArea("familiarity_text", T.familiarityText, T.optional)),
       ] },
-    { id: "about", title: T.parts[2], sub: T.steps.about,
+    { id: "about", title: T.parts[3], sub: T.steps.about,
       keys: () => ["age", "gender", "birth_country", "residence_country", "native_languages", "education", "occupation"],
       check: (a) => {
         const missing = [];
@@ -81,7 +99,7 @@ window.EstudioPre = function (thesisId, lang) {
           h("div", { class: "field" }, h("span", { class: "q" }, Q(6), T.education), c.choices("education", S.options.education)),
           c.textField("occupation", [Q(7), T.occupation]));
       } },
-    { id: "politics", title: T.parts[2], sub: T.steps.politics, keys: () => ["pol_interest"],
+    { id: "politics", title: T.parts[3], sub: T.steps.politics, keys: () => ["pol_interest"],
       check: (a) => {
         const done = a.pol_rank_1 === "na" || Array.from({ length: RANKED }, (_, i) => a[`pol_rank_${i + 1}`]).every((v) => v != null);
         return { missing: done ? [] : ["pol_rank"], message: done ? null : T.positionsMissing };

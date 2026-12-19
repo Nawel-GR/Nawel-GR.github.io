@@ -7,7 +7,8 @@ window.EstudioPost = function (thesisId, seat, seats, lang) {
   const Q = window.EstudioEngine.qn;
   const CHANGE = [1, 5];  // perceived change: 1 (none) .. 5 (complete)
   const others = seats.filter((x) => x !== seat);
-  const stmtHead = (h, s) => h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text);
+  const stmtHead = (h, s) => [h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text),
+    s.info ? h("details", { class: "context" }, h("summary", {}, s.info.label), h("p", {}, s.info.text)) : null];
   const seatHead = (h, x) => h("p", { class: "statement" }, P.seat(x));
 
   // Seating plan as in the PDF: A at the top, then B..E clockwise. Own seat filled.

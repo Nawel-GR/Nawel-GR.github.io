@@ -117,20 +117,40 @@ window.EstudioEngine = (function () {
   const heads = (step) => [h("h2", {}, step.title), step.sub ? h("h3", {}, step.sub) : null];
 
   // Notice of the first page: take your time, no going back.
-  const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1]);
+  const noBackNotice = (ui) => h("div", { class: "notice no-back" }, h("strong", {}, ui.noBack[0]), " ", ui.noBack[1],
+    ui.savesNote ? [" ", ui.savesNote] : null);
 
   // opts: { app, title, ui (texts), lang, banner(isIntro), steps, answerKeys, storeKey, intro (first step, with its own
-  //         start button), onSubmit(payload) -> Promise, onDone(), onExpired() }
+  //         start button), onSubmit(payload) -> Promise, onDone(), onExpired(),
+  //         initial (state saved on the server, resumed if newer than this tab's), onSave(state) -> Promise (called at
+  //         every step change, i.e. every "Siguiente"; a failure is shown and retried at the next step) }
   // A step: { id, title, sub?, keys(): required answer keys, check?(answers): { missing: [], message }, body(ctx) }
   function createSurvey(opts) {
     const app = opts.app, ui = opts.ui;
     const store = window.sessionStorage;
     let st = { answers: {}, step: 0, startedAt: new Date().toISOString(), stepSeconds: {} };
     try { Object.assign(st, JSON.parse(store.getItem(opts.storeKey)) || {}); } catch (e) { /* nothing saved */ }
+    // The server copy wins when it is newer (the person left and came back, maybe on another device).
+    if (opts.initial && opts.initial.answers && (opts.initial.savedAt || 0) >= (st.savedAt || 0)) st = Object.assign(st, opts.initial);
     st.lang = opts.lang;  // a survey already started is resumed in this language
     let enteredAt = Date.now();
     const A = () => st.answers;
-    const save = () => { try { store.setItem(opts.storeKey, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+    const save = () => { st.savedAt = Date.now(); try { store.setItem(opts.storeKey, JSON.stringify(st)); } catch (e) { /* ignore */ } };
+    let saveError = false;
+    // Server copy, at every step change. Not awaited: the next page shows at once; a failure shows a notice.
+    function saveRemote() {
+      if (!opts.onSave) return;
+      const snapshot = JSON.parse(JSON.stringify(st));
+      opts.onSave(snapshot).then(() => { if (saveError) { saveError = false; showSaveStatus(); } }, (e) => {
+        if (/invalid_session/.test(e.message)) return opts.onExpired();
+        if (/already_submitted/.test(e.message)) { clear(); return opts.onDone("already"); }
+        saveError = true; showSaveStatus();
+      });
+    }
+    function showSaveStatus() {
+      const el = document.getElementById("save-status");
+      if (el) el.replaceChildren(saveError ? h("div", { class: "notice err" }, ui.saveFailed) : null);
+    }
     const set = (k, v) => { st.answers[k] = v; save(); };
     const clear = () => { try { store.removeItem(opts.storeKey); } catch (e) { /* ignore */ } };
 
@@ -165,6 +185,7 @@ window.EstudioEngine = (function () {
       enteredAt = Date.now();
       st.step = Math.max(0, Math.min(steps.length - 1, i));
       save();
+      saveRemote();
       render();
       window.scrollTo(0, 0);
     }
@@ -199,6 +220,7 @@ window.EstudioEngine = (function () {
         h("div", { class: "progress", role: "progressbar", "aria-valuenow": pct, "aria-valuemin": 0, "aria-valuemax": 100 },
           h("div", { style: `width:${pct}%` })),
         h("p", { class: "muted small" }, ui.step(st.step + 1, steps.length)),
+        h("div", { id: "save-status" }, saveError ? h("div", { class: "notice err" }, ui.saveFailed) : null),
         ...heads(step).filter(Boolean),
         ...[body].flat(Infinity).filter(Boolean),
         ...nav,

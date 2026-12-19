@@ -44,6 +44,9 @@ ul.plain { padding-left: 1.2em; }
 .anchors.n3 { grid-template-columns: 1fr 1fr 1fr; }
 .anchors span:last-child { text-align: right; }
 .anchors.n3 span:nth-child(2) { text-align: center; }
+/* Five labels, one under each box (BFI) */
+.anchors.n5 { grid-template-columns: repeat(5, minmax(0, 1fr)); font-size: .72rem; }
+.anchors.n5 span, .anchors.n5 span:last-child { text-align: center; }
 /* Certainty and importance side by side when there is room */
 .pair { display: flex; flex-wrap: wrap; gap: 4px 48px; }
 .sub { font-size: .9rem; color: var(--muted); margin: 10px 0 4px; }
@@ -152,3 +155,10 @@ select.mini { padding: 4px 6px; font-size: .85rem; width: auto; }
 /* Panel: survey preview */
 .preview-survey { max-width: 760px; margin: 16px auto; }
 .preview-survey section { border-top: 1px dashed var(--rule); padding-top: 12px; margin-top: 28px; }
+
+/* Info toggle of a statement: definition of a term (statementInfo / claim info) */
+details.context { margin: -4px 0 10px; font-size: .92rem; }
+details.context > summary { margin: 0; font-weight: 500; list-style: none; }
+details.context > summary::before { content: "ⓘ "; }
+details.context > summary::-webkit-details-marker { display: none; }
+details.context p { margin: 6px 0 0; padding: 8px 10px; background: var(--accent-soft); border-radius: 8px; }

@@ -4,23 +4,67 @@ window.ESTUDIO.add("fr", {
   placeholder: (i) => `[Affirmation ${i} : à définir]`,
   theses: {
     ibu: { theme: "le revenu universel",
-      statement: "Les pays riches devraient verser à leurs citoyens un revenu universel (revenu de base)." },
+      statement: "Les pays riches devraient verser à leurs citoyens un revenu universel (revenu de base).",
+      statementInfo: { label: "Qu’est-ce que le revenu universel ?", text: "Le revenu universel (ou revenu de base) est une somme d’argent que l’État verse régulièrement à chaque personne, sans condition : tout le monde le reçoit, qu’il travaille ou non et quels que soient ses revenus." },
+      // Kialo discussion 1634: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Un revenu universel pourrait affaiblir les incitations personnelles et sociales à la responsabilité financière, au développement personnel et au travail, du moins pour certaines personnes.",  // 1.4 (con)
+        "Un revenu universel ferait baisser le taux de criminalité.",  // 1.1 (pro)
+        "Un revenu universel aurait des effets économiques négatifs dans les pays qui le mettraient en place.",  // 1.2 (con)
+        { text: "Le revenu universel sert à rendre le techno-capitalisme plus supportable, au lieu de s’attaquer aux causes profondes de l’exploitation et des inégalités économiques.",
+          info: { label: "Qu’est-ce que le techno-capitalisme ?", text: "Techno-capitalisme : un capitalisme dominé par les grandes entreprises technologiques, où l’automatisation et les nouvelles technologies remplacent des emplois et concentrent la richesse entre quelques mains." } },  // 1.5.3.1 (con)
+        "Un revenu universel renforcerait chez les gens le sentiment que tout leur est dû et leur ferait perdre de vue la valeur du travail.",  // 1.4.3 (con)
+        "Un revenu universel améliorerait la vie de beaucoup de gens.",  // 1.6 (pro)
+        "Un revenu universel entraînerait une hausse de l’inflation.",  // 1.2.1 (con)
+        "Si un revenu universel semble aider les plus pauvres à court terme, il peut leur nuire à long terme en leur ôtant l’envie de travailler et d’acquérir les compétences nécessaires à leur autonomie.",  // 1.4.4 (con)
+        "Un revenu universel attirerait davantage d’immigration illégale, ce qui entraîne généralement une hausse de la criminalité.",  // 1.1.1 (con)
+        "Instaurer un revenu universel exigerait probablement d’augmenter les impôts, ce qui nuirait à l’économie.",  // 1.2.4 (con)
+      ] },
     refugiados: { theme: "l’accueil des réfugiés",
-      statement: "Les pays à revenu élevé devraient accueillir un nombre important de réfugiés." },
+      statement: "Les pays à revenu élevé devraient accueillir un nombre important de réfugiés.",
+      // Kialo discussion 2214: Previous choice (D · Main threads), edited: -1.1.6 -1.5.2 -1.3.4 +1.4.3.2.1.1.2 +1.4.3.2.1.1.1 +1.4.3. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Il existe de meilleures façons d’aider les réfugiés que de les accueillir dans les pays à revenu élevé.",  // 1.4 (con)
+        "Les pays n’ont aucune obligation envers les personnes qui ne sont ni leurs citoyens ni leurs résidents.",  // 1.2 (con)
+        "Accueillir des réfugiés a des conséquences négatives sur l’économie, la santé et la sécurité des pays d’accueil.",  // 1.1 (con)
+        "En raison de la situation particulièrement précaire et vulnérable des réfugiés, les pays à revenu élevé ont l’obligation morale de les accueillir.",  // 1.5 (pro)
+        "À long terme, il est dans l’intérêt de l’humanité que les pays à revenu élevé accueillent des réfugiés.",  // 1.3 (pro)
+        "Les pays à revenu élevé pourraient plutôt augmenter leurs dons à l’Agence des Nations unies pour les réfugiés (HCR).",  // 1.4.1 (con)
+        "En tant que membres d’une communauté mondiale, nous sommes tous citoyens du monde et avons les uns envers les autres des responsabilités morales qui dépassent les frontières nationales.",  // 1.2.4 (pro)
+        "Le fait que des personnes soient prêtes à prendre de grands risques pour demander l’asile dans les pays à revenu élevé montre que les situations qu’elles fuient sont particulièrement dangereuses, et que les fuir peut causer moins de tort au total.",  // 1.4.3.2.1.1.2 (pro)
+        "Pour éviter aux réfugiés des voyages longs et difficiles, et le tort que ces voyages leur causent, la solution n’est pas de leur refuser l’entrée dans les pays à revenu élevé, mais d’organiser pour eux un passage sûr jusqu’à ces pays.",  // 1.4.3.2.1.1.1 (pro) adapted
+        "Les pays à revenu élevé pourraient payer des pays à revenu plus faible, géographiquement plus proches des pays d’origine des réfugiés, pour qu’ils les accueillent.",  // 1.4.3 (con)
+      ] },
     carceles: { theme: "les prisons",
-      statement: "L’objectif principal des prisons devrait être la réhabilitation et la réinsertion, et non la punition." },
+      statement: "L’objectif principal des prisons devrait être la réhabilitation et la réinsertion, et non la punition.",
+      // Kialo discussion 2903: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Retirer un détenu de la société vise à protéger le public en empêchant de nouveaux délits, et à punir l’auteur pour son comportement criminel.",  // 1.4 (con)
+        "Il est plus moral que les prisons se concentrent sur la réhabilitation plutôt que sur la punition.",  // 1.2 (pro)
+        "La menace de la punition est un moyen efficace de dissuader ceux qui commettraient un premier délit.",  // 1.3 (con)
+        "La réhabilitation réduit le risque de récidive, ce qui apporte le plus grand bénéfice à la collectivité.",  // 1.1 (pro)
+        "En privilégiant la réhabilitation, on prive les victimes de justice. La punition est nécessaire pour respecter leur souffrance.",  // 1.5 (con)
+        "Il est démontré que la dissuasion fondée sur la punition est inefficace pour empêcher les délinquants potentiels de passer à l’acte.",  // 1.3.5 (pro)
+        "La criminologie classique suggère que la punition est le moyen le plus rapide de changer un comportement. La punition devrait donc être le moyen privilégié pour dissuader de futurs délits.",  // 1.3.4 (con)
+        "Le désir de faire souffrir autrui est inhumain et n’a pas sa place dans une société moderne.",  // 1.5.4 (pro)
+        "La réhabilitation peut être simulée.",  // 1.1.2.4.1 (con)
+        "Que la réhabilitation soit difficile à mesurer objectivement n’est pas un argument contre elle, mais seulement la reconnaissance de la difficulté de la mettre en œuvre.",  // 1.1.2.4.6 (pro)
+      ] },
     servicio: { theme: "le service obligatoire",
-      statement: "Un service civique/militaire obligatoire devrait être instauré." },
-    drogas_prohibir: { theme: "la politique en matière de drogues",
-      statement: "Interdire la production, la distribution, la possession et la consommation de toutes les drogues." },
-    drogas_medicinal: { theme: "la politique en matière de drogues",
-      statement: "Autoriser l’usage des drogues exclusivement à des fins médicales." },
-    drogas_legalizar: { theme: "la politique en matière de drogues",
-      statement: "Légaliser la plupart des drogues, mais avec des conditions et des contrôles garantissant la sécurité des consommateurs." },
-    drogas_despenalizar: { theme: "la politique en matière de drogues",
-      statement: "Dépénaliser la possession et la consommation personnelles de toutes les drogues." },
-    estado_mundial: { theme: "l’idée d’un État mondial",
-      statement: "Toutes les nations devraient s’unir pour former un seul État mondial." },
+      statement: "Un service civique/militaire obligatoire devrait être instauré.",
+      // Kialo discussion 2854: Previous choice (B · Most voted), edited: -1.6.11 +1.1.8; 1.2 reworded. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Le service obligatoire est une atteinte injuste au droit des citoyens à la liberté et à l’autodétermination.",  // 1.6 (con)
+        "Le service obligatoire est un gaspillage de ressources.",  // 1.3 (con)
+        "Instaurer un service civique obligatoire apporterait de nombreux bénéfices à la société.",  // 1.7 (pro)
+        "Les citoyens ont le devoir moral de servir leur société en échange des droits et privilèges qu’elle leur accorde.",  // 1.4 (pro)
+        "Effectuer un service civique/militaire apporte des bénéfices aux personnes qui y participent.",  // 1.1 (pro)
+        "Les personnes obligées d’effectuer un service militaire ou civique contre leur gré ne feront pas correctement leur travail ; autrement dit, elles ne sont pas fiables.",  // 1.2 (con) adapted
+        "Le service obligatoire prend deux ans de la vie des gens, pendant lesquels leur capacité à faire des choses importantes, comme se développer et entretenir leurs relations, est fortement compromise.",  // 1.6.9 (con)
+        "Beaucoup de citoyens sont opprimés par leur État. Les minorités ethniques, les femmes et d’autres groupes souffrent d’un patriarcat enraciné, du racisme et de systèmes de privilèges qui les excluent. Ces citoyens n’ont pas le devoir moral de servir un État complice ou passif face à leur marginalisation.",  // 1.4.1 (con)
+        "Servir la société confronte l’appelé à l’altruisme et à des marques de gratitude. Ces expériences aident à construire un lien moral fort avec l’humanité et avec la communauté.",  // 1.7.3.3 (pro)
+        "Un service forcé peut être très néfaste pour ceux qui l’effectuent contre leur gré.",  // 1.1.8 (con)
+      ] },
   },
   options: {
     familiarity: [[1, "Jamais"], [2, "Un peu", "quelques fois par an"], [3, "Moyennement", "tous les mois"],
@@ -44,20 +88,23 @@ window.ESTUDIO.add("fr", {
     // Parts and sections, as in the paper version
     parts: [
       "Partie 0. Avant de commencer",
-      "Partie 1. Votre opinion sur le sujet",
-      "Partie 2. À propos de vous",
+      "Partie 1. Votre personnalité",
+      "Partie 2. Votre opinion sur le sujet",
+      "Partie 3. À propos de vous",
     ],
     steps: {
-      stance: "1a. Votre position",
-      hold: "1b. Comment vous tenez à ces opinions",
-      familiarity: "1c. Votre familiarité avec le sujet",
-      about: "2a. Informations générales",
-      politics: "2b. Opinions politiques",
+      bfi1: "1a. Comment vous vous voyez (1 sur 2)",
+      bfi2: "1b. Comment vous vous voyez (2 sur 2)",
+      stance: "2a. Votre position",
+      hold: "2b. Comment vous tenez à ces opinions",
+      familiarity: "2c. Votre familiarité avec le sujet",
+      about: "3a. Informations générales",
+      politics: "3b. Opinions politiques",
     },
     welcome: (minutes, theme) => `Merci de participer à cette étude. Ce questionnaire prend ${minutes}. Nous vous demandons ` +
       `votre opinion sur quelques affirmations concernant ${theme}, ainsi que quelques informations sur vous.`,
     study: "Étude sur les débats en groupe",
-    minutes: "entre 15 et 20 minutes",
+    minutes: "entre 20 et 30 minutes",
     intro: [
       "Il n’y a pas de bonnes ou de mauvaises réponses. Nous voulons savoir ce que vous pensez.",
       "Vos réponses sont confidentielles. Elles sont enregistrées sous un code de participant, jamais sous votre nom.",
@@ -186,5 +233,9 @@ window.ESTUDIO.add("fr", {
     already: "Ce questionnaire avait déjà été envoyé.",
     autoExit: ["Par sécurité, la session se fermera automatiquement dans ", " secondes."],
     seeSurveys: "Voir mes questionnaires",
+    savesNote: "Vos réponses sont enregistrées à chaque étape : si vous partez, vous pourrez revenir avec votre code et reprendre là où vous vous étiez arrêté·e.",
+    saveFailed: "Nous n’avons pas pu enregistrer vos réponses sur le serveur (vérifiez votre connexion). Elles restent dans cet onglet, et nous réessaierons à l’étape suivante.",
+    inProgress: "En cours : vous pouvez reprendre là où vous vous étiez arrêté·e.",
+    continueSurvey: "Continuer",
   },
 });

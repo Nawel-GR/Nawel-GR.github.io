@@ -6,37 +6,86 @@ window.ESTUDIO = (function () {
   // Stance scale: -STANCE_MAX (strongly disagree) .. +STANCE_MAX (strongly agree), 0 = neutral. Used for the
   // participant's own stance (pre and post) and the stance given to the others (post). Was 7 until 2026-12-15.
   const STANCE_MAX = 2;
-  const VERSION_DATE = "2026-12-15";  // change it whenever a text or a scale changes
-  // Claims shown after the central statement. Still to be chosen (protocol §12.3): replace the placeholders,
+  const VERSION_DATE = "2026-12-19";  // change it whenever a text or a scale changes (drafts saved with another date are not resumed)
+  // Claims shown after the central statement: N_CLAIMS = 10 per thesis (decided 2026-12-18, = Kialo selection N),
+  // chosen 2026-12-19 (Kialo/output/selection/survey_claims.json). Placeholders only fill a thesis without claims,
   // keeping the same order and wording as the paper/PDF version.
-  const PLACEHOLDER_CLAIMS = [1, 2, 3, 4, 5].map((i) => `[Afirmación ${i}: por definir]`);
+  const N_CLAIMS = 10;
+  const PLACEHOLDER_CLAIMS = Array.from({ length: N_CLAIMS }, (_, i) => i + 1).map((i) => `[Afirmación ${i}: por definir]`);
 
   const theses = {
     ibu: { theme: "el ingreso básico universal",
-      statement: "Los países ricos deberían otorgar a sus ciudadanos un ingreso básico universal (IBU)." },
+      statement: "Los países ricos deberían otorgar a sus ciudadanos un ingreso básico universal (IBU).",
+      statementInfo: { label: "¿Qué es un IBU?", text: "Un ingreso básico universal (IBU) es una suma de dinero que el Estado paga regularmente a cada persona, sin condiciones: la recibe todo el mundo, trabaje o no y sin importar cuánto gane." },
+      // Kialo discussion 1634: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Un IBU podría erosionar los incentivos personales y sociales a la responsabilidad financiera, la superación personal y el trabajo duro; al menos para algunas personas.",  // 1.4 (con)
+        "Un IBU reduciría las tasas de delincuencia.",  // 1.1 (pro)
+        "Los IBU tendrían efectos económicos negativos en los países que los implementen.",  // 1.2 (con)
+        { text: "El IBU se usa como una forma de hacer más tolerable el tecnocapitalismo, en lugar de atacar las causas de fondo de la explotación y la desigualdad económica.",
+          info: { label: "¿Qué es el tecnocapitalismo?", text: "Tecnocapitalismo: un capitalismo dominado por las grandes empresas tecnológicas, en el que la automatización y las nuevas tecnologías reemplazan empleos y concentran la riqueza en pocas manos." } },  // 1.5.3.1 (con)
+        "Un IBU aumentaría el sentido de derecho adquirido de las personas y les haría más difícil ver el valor del trabajo duro.",  // 1.4.3 (con)
+        "Un IBU mejoraría la vida de muchas personas.",  // 1.6 (pro)
+        "Un IBU provocaría una mayor inflación.",  // 1.2.1 (con)
+        "Aunque un gobierno que introduce un IBU parece ayudar a los pobres a corto plazo, a largo plazo puede perjudicarlos al quitarles el incentivo para trabajar y desarrollar las habilidades necesarias para ser autosuficientes.",  // 1.4.4 (con)
+        "Un IBU atraería más inmigración ilegal, lo que normalmente conlleva un aumento de la delincuencia.",  // 1.1.1 (con)
+        "Instaurar un IBU probablemente exigiría subir los impuestos, lo que dañaría la economía.",  // 1.2.4 (con)
+      ] },
     refugiados: { theme: "la acogida de refugiados",
-      statement: "Los países de altos ingresos deberían acoger un número significativo de refugiados." },
+      statement: "Los países de altos ingresos deberían acoger un número significativo de refugiados.",
+      // Kialo discussion 2214: Previous choice (D · Main threads), edited: -1.1.6 -1.5.2 -1.3.4 +1.4.3.2.1.1.2 +1.4.3.2.1.1.1 +1.4.3. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Existen mejores alternativas para ayudar a los refugiados que que los países de altos ingresos los acojan.",  // 1.4 (con)
+        "Los países no tienen ninguna obligación con personas que no son sus ciudadanos o residentes.",  // 1.2 (con)
+        "Acoger refugiados tiene consecuencias económicas, sanitarias y de seguridad negativas para los países de acogida.",  // 1.1 (con)
+        "Debido a la situación particularmente precaria y vulnerable de los refugiados, los países de altos ingresos tienen la obligación moral de acogerlos.",  // 1.5 (pro)
+        "A largo plazo, a la humanidad le conviene que los países de altos ingresos acojan refugiados.",  // 1.3 (pro)
+        "Los países de altos ingresos podrían, en cambio, aumentar sus donaciones a la Agencia de la ONU para los Refugiados (ACNUR).",  // 1.4.1 (con)
+        "Como parte de una comunidad global, todos somos ciudadanos del mundo y tenemos responsabilidades morales mutuas que trascienden las fronteras nacionales.",  // 1.2.4 (pro)
+        "Que las personas estén dispuestas a correr grandes riesgos para pedir asilo en países de altos ingresos sugiere que las situaciones de las que huyen son particularmente peligrosas, y que huir de ellas puede causar menos daño en total.",  // 1.4.3.2.1.1.2 (pro)
+        "La forma de evitar que los refugiados hagan viajes largos y difíciles, y el daño que estos viajes les causan, no es negarles la entrada a los países de altos ingresos, sino organizarles un paso seguro para llegar a ellos.",  // 1.4.3.2.1.1.1 (pro) adapted
+        "Los países de altos ingresos podrían pagar a países de menores ingresos, geográficamente más cercanos a los países de origen de los refugiados, para que los acojan.",  // 1.4.3 (con)
+      ] },
     carceles: { theme: "las cárceles",
-      statement: "El foco principal de las cárceles debería ser la rehabilitación y la reinserción, no el castigo." },
+      statement: "El foco principal de las cárceles debería ser la rehabilitación y la reinserción, no el castigo.",
+      // Kialo discussion 2903: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "Apartar a un preso de la sociedad busca proteger al público impidiendo nuevos delitos y castigar al infractor por su conducta delictiva.",  // 1.4 (con)
+        "Es más moral que las cárceles se enfoquen en la rehabilitación que en el castigo.",  // 1.2 (pro)
+        "La amenaza del castigo es una forma eficaz de disuadir a quienes delinquirían por primera vez.",  // 1.3 (con)
+        "La rehabilitación reduce la probabilidad de que un delincuente reincida, lo que aporta el mayor beneficio a la comunidad.",  // 1.1 (pro)
+        "Si el foco está en la rehabilitación, a las víctimas de delitos se les niega la justicia. El castigo es necesario para respetar su sufrimiento.",  // 1.5 (con)
+        "Está demostrado que la disuasión basada en el castigo es ineficaz para disuadir a potenciales delincuentes de cometer delitos.",  // 1.3.5 (pro)
+        "La criminología clásica sugiere que el castigo es la forma más rápida de cambiar la conducta. Por lo tanto, el castigo debería ser el medio preferido para disuadir delitos futuros.",  // 1.3.4 (con)
+        "El deseo de hacer sufrir a otros es inhumano y no tiene cabida en la sociedad moderna.",  // 1.5.4 (pro)
+        "La rehabilitación puede fingirse.",  // 1.1.2.4.1 (con)
+        "Que la rehabilitación sea difícil de medir objetivamente no es un argumento contra su uso, sino solo un reconocimiento de lo difícil que es implementarla.",  // 1.1.2.4.6 (pro)
+      ] },
     servicio: { theme: "el servicio obligatorio",
-      statement: "Debería introducirse el servicio comunitario/militar obligatorio." },
-    drogas_prohibir: { theme: "la política de drogas",
-      statement: "Prohibir la producción, distribución, posesión y consumo de todas las drogas." },
-    drogas_medicinal: { theme: "la política de drogas",
-      statement: "Permitir el uso de drogas exclusivamente con fines medicinales." },
-    drogas_legalizar: { theme: "la política de drogas",
-      statement: "Legalizar la mayoría de las drogas, pero con condiciones y controles que garanticen la seguridad de los consumidores." },
-    drogas_despenalizar: { theme: "la política de drogas",
-      statement: "Despenalizar la posesión y el consumo personal de todas las drogas." },
-    estado_mundial: { theme: "la idea de un Estado mundial",
-      statement: "Todas las naciones deberían unirse para formar un único Estado mundial." },
+      statement: "Debería introducirse el servicio comunitario/militar obligatorio.",
+      // Kialo discussion 2854: Previous choice (B · Most voted), edited: -1.6.11 +1.1.8; 1.2 reworded. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      claims: [
+        "El servicio obligatorio es una vulneración injusta del derecho de los ciudadanos a la libertad y la autodeterminación.",  // 1.6 (con)
+        "El servicio obligatorio es un derroche de recursos.",  // 1.3 (con)
+        "Introducir el servicio comunitario obligatorio traería muchos beneficios a la sociedad.",  // 1.7 (pro)
+        "Los ciudadanos tienen el deber moral de servir a su sociedad a cambio de los diversos derechos y privilegios que esta les otorga.",  // 1.4 (pro)
+        "Hacer el servicio comunitario/militar aporta beneficios a las personas que participan.",  // 1.1 (pro)
+        "Las personas obligadas a hacer el servicio militar o comunitario contra su voluntad no realizarán su trabajo correctamente; es decir, son poco confiables.",  // 1.2 (con) adapted
+        "El servicio obligatorio les quita a las personas dos años de su vida, durante los cuales se ve muy afectada su capacidad de hacer cosas importantes, como desarrollarse y mantener sus círculos sociales.",  // 1.6.9 (con)
+        "Muchos ciudadanos son oprimidos por sus Estados. Las minorías étnicas, las mujeres y otros grupos sufren por el patriarcado arraigado, el racismo y sistemas de privilegio que los excluyen. Estos ciudadanos no tienen el deber moral de servir a un Estado cómplice o pasivo ante su marginación.",  // 1.4.1 (con)
+        "Servir a la sociedad expone al conscripto a cualidades altruistas y a expresiones de gratitud. Estas experiencias ayudan a construir un vínculo moral apasionado con la humanidad y con la comunidad.",  // 1.7.3.3 (pro)
+        "El servicio forzado puede ser muy dañino para quienes lo hacen sin quererlo.",  // 1.1.8 (con)
+      ] },
   };
   for (const t of Object.values(theses)) if (!t.claims) t.claims = PLACEHOLDER_CLAIMS.slice();
 
   // Statements of one thesis: T (central) first, then claims 1..n. Uses the Spanish texts unless given others.
   function statements(thesisId, from) {
     const t = (from || theses)[thesisId];
-    return [{ id: "T", text: t.statement }].concat(t.claims.map((text, i) => ({ id: String(i + 1), text })));
+    // A claim is a string, or { text, info } when a term needs explaining: info = { label, text }, shown behind an
+    // info toggle. The central statement can have one too (statementInfo).
+    return [{ id: "T", text: t.statement, info: t.statementInfo }].concat(t.claims.map((c, i) => (typeof c === "string"
+      ? { id: String(i + 1), text: c } : { id: String(i + 1), text: c.text, info: c.info })));
   }
 
   const options = {
@@ -63,6 +112,7 @@ window.ESTUDIO = (function () {
   function answerKeys(thesisId) {
     const ids = statements(thesisId).map((s) => s.id);
     return ["consent"]
+      .concat(Array.from({ length: 44 }, (_, i) => bfiKey(i + 1)))
       .concat(ids.map((i) => `stance_${i}`))
       .concat(ids.flatMap((i) => [`sure_${i}`, `important_${i}`]))
       .concat(["familiarity", "familiarity_text", "age", "gender", "gender_text", "birth_country", "residence_country",
@@ -132,20 +182,23 @@ window.ESTUDIO = (function () {
     // Parts and sections, as in the paper version
     parts: [
       "Parte 0. Antes de comenzar",
-      "Parte 1. Tu opinión sobre el tema",
-      "Parte 2. Sobre ti",
+      "Parte 1. Tu personalidad",
+      "Parte 2. Tu opinión sobre el tema",
+      "Parte 3. Sobre ti",
     ],
     steps: {
-      stance: "1a. Tu postura",
-      hold: "1b. Cómo sostienes estas opiniones",
-      familiarity: "1c. Tu cercanía con el tema",
-      about: "2a. Información general",
-      politics: "2b. Opiniones políticas",
+      bfi1: "1a. Cómo te ves (1 de 2)",
+      bfi2: "1b. Cómo te ves (2 de 2)",
+      stance: "2a. Tu postura",
+      hold: "2b. Cómo sostienes estas opiniones",
+      familiarity: "2c. Tu cercanía con el tema",
+      about: "3a. Información general",
+      politics: "3b. Opiniones políticas",
     },
     welcome: (minutes, theme) => `Gracias por participar en este estudio. Esta encuesta toma ${minutes}. Te preguntamos tu ` +
       `opinión sobre algunas afirmaciones sobre ${theme}, y algunos datos sobre ti.`,
     study: "Estudio de debates en grupo",
-    minutes: "entre 15 y 20 minutos",
+    minutes: "entre 20 y 30 minutos",
     intro: [
       "No hay respuestas correctas ni incorrectas. Queremos saber lo que piensas.",
       "Tus respuestas son confidenciales. Se guardan con un código de participante, nunca con tu nombre.",
@@ -232,22 +285,93 @@ window.ESTUDIO = (function () {
     already: "Esta encuesta ya había sido enviada.",
     autoExit: ["Por seguridad, la sesión se cerrará sola en ", " segundos."],
     seeSurveys: "Ver mis encuestas",
+    savesNote: "Tus respuestas se guardan cada vez que avanzas: si sales, puedes volver a entrar con tu código y continuar donde quedaste.",
+    saveFailed: "No pudimos guardar tus respuestas en el servidor (revisa tu conexión). Siguen guardadas en esta pestaña y se volverá a intentar al avanzar.",
+    inProgress: "En curso: puedes continuar donde quedaste.",
+    continueSurvey: "Continuar",
   };
 
+  // Big Five Inventory (44 items, 1–5). Source: Benet-Martínez & John (1998), JPSP 75(3), Appendix (Spanish BFI, © 1996 O. P. John and V. Benet-Martínez); verbatim, Spanish order.
+  // [n, text]: n = item number in the English BFI (answer key bfi_NN, same in every language); shown in this order.
+  const bfi = {
+    instructions: "Las siguientes expresiones le describen a usted con más o menos precisión. Por ejemplo, ¿está de acuerdo en que usted es alguien “chistoso, a quien le gusta bromear”? Por favor escoja un número para cada una de las siguientes expresiones, indicando así hasta qué punto está de acuerdo o en desacuerdo en cómo le describe a usted.",
+    stem: "Me veo a mí mismo-a como alguien que…",
+    labels: ["Muy en desacuerdo", "Ligeramente en desacuerdo", "Ni de acuerdo ni en desacuerdo", "Ligeramente de acuerdo", "Muy de acuerdo"],
+    items: [
+        [1, "es bien hablador"],
+        [2, "tiende a ser criticón"],
+        [3, "es minucioso en el trabajo"],
+        [4, "es depresivo, melancólico"],
+        [5, "es original, se le ocurren ideas nuevas"],
+        [6, "es reservado"],
+        [7, "es generoso y ayuda a los demás"],
+        [8, "puede a veces ser algo descuidado"],
+        [9, "es calmado, controla bien el estrés"],
+        [10, "tiene intereses muy diversos"],
+        [11, "está lleno de energía"],
+        [35, "prefiere trabajos que son rutinarios"],
+        [12, "inicia disputas con los demás"],
+        [13, "es un trabajador cumplidor, digno de confianza"],
+        [14, "con frecuencia se pone tenso"],
+        [21, "tiende a ser callado"],
+        [30, "valora lo artístico, lo estético"],
+        [18, "tiende a ser desorganizado"],
+        [24, "es emocionalmente estable, difícil de alterar"],
+        [20, "tiene una imaginación activa"],
+        [28, "persevera hasta terminar el trabajo"],
+        [37, "es a veces maleducado con los demás"],
+        [25, "es inventivo"],
+        [22, "es generalmente confiado"],
+        [23, "tiende a ser flojo, vago"],
+        [19, "se preocupa mucho por las cosas"],
+        [31, "es a veces tímido, inhibido"],
+        [17, "es indulgente, no le cuesta perdonar"],
+        [33, "hace las cosas de manera eficiente"],
+        [29, "es temperamental, de humor cambiante"],
+        [15, "es ingenioso, analítico"],
+        [16, "irradia entusiasmo"],
+        [27, "es a veces frío y distante"],
+        [38, "hace planes y los sigue cuidadosamente"],
+        [34, "mantiene la calma en situaciones difíciles"],
+        [40, "le gusta reflexionar, jugar con las ideas"],
+        [32, "es considerado y amable con casi todo el mundo"],
+        [39, "se pone nervioso con facilidad"],
+        [44, "es educado en arte, música, o literatura"],
+        [26, "es asertivo, no teme expresar lo que quiere"],
+        [42, "le gusta cooperar con los demás"],
+        [43, "se distrae con facilidad"],
+        [36, "es extrovertido, sociable"],
+        [41, "tiene pocos intereses artísticos"],
+      ],
+  };
+
+  // BFI scoring key (English item numbers, as in the answer keys bfi_NN); R = reverse-scored (6 − answer). Scores are
+  // computed in the analysis, not here. Matches Benet-Martínez & John (1998), Table 3, mapped to the English numbering.
+  const BFI_KEY = {
+    E: [1, "6R", 11, 16, "21R", 26, "31R", 36],
+    A: ["2R", 7, "12R", 17, 22, "27R", 32, "37R", 42],
+    C: [3, "8R", 13, "18R", "23R", 28, 33, 38, "43R"],
+    N: [4, "9R", 14, 19, "24R", 29, 34, "39R"],
+    O: [5, 10, 15, 20, 25, 30, "35R", 40, "41R", 44],
+  };
+  const bfiKey = (n) => `bfi_${String(n).padStart(2, "0")}`;
+
   const LANGS = { es: "Español", en: "English", fr: "Français" };
-  const packs = { es: { theses, options, text, post, ui } };
+  const packs = { es: { theses, options, text, post, ui, bfi } };
   // Called by contenido.en.js and contenido.fr.js: { theses, placeholder(i), options, text, post, ui }.
   function add(lang, pack) {
     for (const t of Object.values(pack.theses)) if (!t.claims) t.claims = PLACEHOLDER_CLAIMS.map((_, i) => pack.placeholder(i + 1));
+    // French: no validated BFI text yet (BFI-Fr, Plaisant et al., 2010, to be obtained): English items until then.
+    if (!pack.bfi) pack.bfi = Object.assign({ pending: true }, packs.en ? packs.en.bfi : bfi);
     packs[lang] = pack;
   }
   // Everything a survey needs in one language (Spanish if the language is unknown).
   function inLang(lang) {
     const l = packs[lang] ? lang : "es", p = packs[l];
-    return Object.assign({ lang: l, SEATS, STANCE_MAX, statements: (id) => statements(id, p.theses), answerKeys, postAnswerKeys,
+    return Object.assign({ lang: l, SEATS, STANCE_MAX, bfiKey, statements: (id) => statements(id, p.theses), answerKeys, postAnswerKeys,
       version: { pre: `pre-${l}-${VERSION_DATE}`, post: `post-${l}-${VERSION_DATE}` } }, p);
   }
 
-  return { theses, statements, options, answerKeys, postAnswerKeys, text, post, ui, SEATS, STANCE_MAX, VERSION_DATE, LANGS,
+  return { theses, statements, options, answerKeys, BFI_KEY, bfiKey, postAnswerKeys, text, post, ui, SEATS, STANCE_MAX, VERSION_DATE, LANGS,
     add, in: inLang };
 })();
