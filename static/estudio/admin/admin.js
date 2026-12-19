@@ -885,8 +885,15 @@
 
     const exclude = h("input", { type: "checkbox", id: "grfast", checked: grExcludeFast });
     exclude.addEventListener("change", () => { grExcludeFast = exclude.checked; render(); });
-    const suggestBtn = h("button", { disabled: k === 0 }, draft && draft.thesis === grThesis ? "Volver a sugerir" : "Sugerir grupos");
+    // Fewer than 5 available (2–4): one smaller group with all of them, so a session can still be formed.
+    const small = k === 0 && pool.length >= 2;
+    const suggestBtn = h("button", { disabled: pool.length < 2 },
+      draft && draft.thesis === grThesis ? "Volver a sugerir" : small ? `Armar un grupo con las ${pool.length}` : "Sugerir grupos");
     suggestBtn.addEventListener("click", () => {
+      if (small) {
+        draft = { thesis: grThesis, groups: [Object.keys(byCode).sort()], reserve: [] };
+        return render();
+      }
       const res = G.suggest(Object.values(byCode), { claimIds });
       draft = { thesis: grThesis, groups: res.groups.map((g) => g.map((x) => x.code)), reserve: res.reserve.map((x) => x.code) };
       render();
@@ -895,11 +902,12 @@
     const top = [
       h("div", { class: "row", style: "align-items:center" }, h("span", { style: "flex:0 1 320px" }, thesisPicker(grThesis, (v) => { grThesis = v; render(); })),
         h("label", { class: "small", for: "grfast", style: "flex:0 1 auto" }, exclude, " Dejar fuera las pres rápidas"), h("span", { style: "flex:0 0 auto" }, suggestBtn)),
-      h("p", { class: "small muted" }, `${pool.length} personas con pre y sin sesión → ${k} grupo(s) de 5 y ${pool.length - 5 * k} en reserva. ` +
+      h("p", { class: "small muted" }, (small ? `${pool.length} personas con pre y sin sesión → menos de 5: se puede armar un grupo más pequeño con todas. `
+        : `${pool.length} personas con pre y sin sesión → ${k} grupo(s) de 5 y ${pool.length - 5 * k} en reserva. `) +
         "Criterios: postura sobre la tesis (a favor y en contra, ojalá 3–2), ningún claim sin desacuerdo, géneros mezclados y edades parecidas al total. " +
         "La posición política se muestra pero no se usa."),
     ];
-    if (!draft || draft.thesis !== grThesis) return top.concat(k === 0 ? h("p", { class: "muted" }, "Hacen falta al menos 5 personas disponibles.") : []);
+    if (!draft || draft.thesis !== grThesis) return top.concat(pool.length < 2 ? h("p", { class: "muted" }, "Hacen falta al menos 2 personas disponibles.") : []);
 
     // Keep the draft in step with the data: drop people no longer available, add new ones to the reserve.
     const inDraft = new Set(draft.groups.flat().concat(draft.reserve));
