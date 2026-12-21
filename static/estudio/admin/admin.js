@@ -822,7 +822,7 @@
     for (const p of done) { const x = positionTxt(p.participant_code); firsts[x] = (firsts[x] || 0) + 1; }
 
     const cols = [["code", "Participante"]].concat(stm.map((s) => [`stance_${s.id}`, s.id === "T" ? "T" : `C${s.id}`]),
-      [["sure_T", "Seg. T"], ["important_T", "Imp. T"], ["familiarity", "Cercanía"], ["gender", "Género"], ["age", "Edad"],
+      [["sure_T", "Seg. T"], ["familiarity", "Cercanía"], ["gender", "Género"], ["age", "Edad"],
         ["position", "Posición política"], ["duration", "Tiempo"], ["session", "Sesión"]]);
     const value = (p, k) => {
       if (k === "code") return p.participant_code;

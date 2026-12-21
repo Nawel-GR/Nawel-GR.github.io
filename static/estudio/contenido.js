@@ -6,7 +6,7 @@ window.ESTUDIO = (function () {
   // Stance scale: -STANCE_MAX (strongly disagree) .. +STANCE_MAX (strongly agree), 0 = neutral. Used for the
   // participant's own stance (pre and post) and the stance given to the others (post). Was 7 until 2026-12-15.
   const STANCE_MAX = 2;
-  const VERSION_DATE = "2026-12-19";  // change it whenever a text or a scale changes (drafts saved with another date are not resumed)
+  const VERSION_DATE = "2026-12-21";  // change it whenever a text or a scale changes (drafts saved with another date are not resumed)
   // Claims shown after the central statement: N_CLAIMS = 10 per thesis (decided 2026-12-18, = Kialo selection N),
   // chosen 2026-12-19 (Kialo/output/selection/survey_claims.json). Placeholders only fill a thesis without claims,
   // keeping the same order and wording as the paper/PDF version.
@@ -17,19 +17,18 @@ window.ESTUDIO = (function () {
     ibu: { theme: "el ingreso básico universal",
       statement: "Los países ricos deberían otorgar a sus ciudadanos un ingreso básico universal (IBU).",
       statementInfo: { label: "¿Qué es un IBU?", text: "Un ingreso básico universal (IBU) es una suma de dinero que el Estado paga regularmente a cada persona, sin condiciones: la recibe todo el mundo, trabaje o no y sin importar cuánto gane." },
-      // Kialo discussion 1634: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      // Kialo discussion 1634: Previous choice (B · Most voted), edited: -1.5.3.1 -1.2.4 +1.4.5 +1.2.3. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
       claims: [
         "Un IBU podría erosionar los incentivos personales y sociales a la responsabilidad financiera, la superación personal y el trabajo duro; al menos para algunas personas.",  // 1.4 (con)
         "Un IBU reduciría las tasas de delincuencia.",  // 1.1 (pro)
         "Los IBU tendrían efectos económicos negativos en los países que los implementen.",  // 1.2 (con)
-        { text: "El IBU se usa como una forma de hacer más tolerable el tecnocapitalismo, en lugar de atacar las causas de fondo de la explotación y la desigualdad económica.",
-          info: { label: "¿Qué es el tecnocapitalismo?", text: "Tecnocapitalismo: un capitalismo dominado por las grandes empresas tecnológicas, en el que la automatización y las nuevas tecnologías reemplazan empleos y concentran la riqueza en pocas manos." } },  // 1.5.3.1 (con)
         "Un IBU aumentaría el sentido de derecho adquirido de las personas y les haría más difícil ver el valor del trabajo duro.",  // 1.4.3 (con)
         "Un IBU mejoraría la vida de muchas personas.",  // 1.6 (pro)
         "Un IBU provocaría una mayor inflación.",  // 1.2.1 (con)
         "Aunque un gobierno que introduce un IBU parece ayudar a los pobres a corto plazo, a largo plazo puede perjudicarlos al quitarles el incentivo para trabajar y desarrollar las habilidades necesarias para ser autosuficientes.",  // 1.4.4 (con)
         "Un IBU atraería más inmigración ilegal, lo que normalmente conlleva un aumento de la delincuencia.",  // 1.1.1 (con)
-        "Instaurar un IBU probablemente exigiría subir los impuestos, lo que dañaría la economía.",  // 1.2.4 (con)
+        "Algunas personas pueden estar motivadas por factores psicológicos y sociológicos, y no solo por factores externos. Por eso, es menos probable que un IBU cambie sustancialmente su comportamiento.",  // 1.4.5 (pro)
+        "Los IBU aumentarían la productividad de los trabajadores.",  // 1.2.3 (pro)
       ] },
     refugiados: { theme: "la acogida de refugiados",
       statement: "Los países de altos ingresos deberían acoger un número significativo de refugiados.",
@@ -113,8 +112,8 @@ window.ESTUDIO = (function () {
     const ids = statements(thesisId).map((s) => s.id);
     return ["consent"]
       .concat(Array.from({ length: 44 }, (_, i) => bfiKey(i + 1)))
-      .concat(ids.map((i) => `stance_${i}`))
-      .concat(ids.flatMap((i) => [`sure_${i}`, `important_${i}`]))
+      .concat(ids.map((i) => `stance_${i}`), ["sure_T"])  // certainty only for the central statement (2026-12-21)
+      .concat(ids.filter((i) => i !== "T").flatMap((i) => [`relevance_${i}`, `persuasive_${i}`]))
       .concat(["familiarity", "familiarity_text", "age", "gender", "gender_text", "birth_country", "residence_country",
         "native_languages", "education", "occupation",
         "pol_rank_1", "pol_rank_2", "pol_rank_3", "pol_other", "pol_interest"]);
@@ -123,7 +122,7 @@ window.ESTUDIO = (function () {
   // Post-session CSV columns, in order. Seat columns always cover A–E (the participant's own seat stays empty).
   function postAnswerKeys(thesisId) {
     const ids = statements(thesisId).map((s) => s.id);
-    return ids.map((i) => `stance_${i}`)
+    return ids.map((i) => `stance_${i}`).concat(["sure_T"])  // certainty on T, as in the pre (2026-12-21)
       .concat(ids.map((i) => `change_${i}`), ["change_reason"])
       .concat(SEATS.map((x) => `others_stance_${x}`), SEATS.map((x) => `others_ideology_${x}`))
       .concat(SEATS.map((x) => `closeness_${x}`), ["naturalness", "unsaid_argument", "comments"]);
@@ -189,9 +188,10 @@ window.ESTUDIO = (function () {
     steps: {
       bfi1: "1a. Cómo te ves (1 de 2)",
       bfi2: "1b. Cómo te ves (2 de 2)",
-      stance: "2a. Tu postura",
-      hold: "2b. Cómo sostienes estas opiniones",
-      familiarity: "2c. Tu cercanía con el tema",
+      thesis: "2a. La afirmación central",
+      claims: "2b. Tu postura sobre los argumentos",
+      quality: "2c. Relevancia y persuasividad de los argumentos",
+      familiarity: "2d. Tu cercanía con el tema",
       about: "3a. Información general",
       politics: "3b. Opiniones políticas",
     },
@@ -210,10 +210,22 @@ window.ESTUDIO = (function () {
     consentBox: "Leí la información anterior y acepto responder esta encuesta.",
     stanceIntro: "Para cada afirmación, marca cuánto estás de acuerdo o en desacuerdo con ella en este momento.",
     stanceAnchors: ["Muy en desacuerdo", "Ni de acuerdo ni en desacuerdo", "Muy de acuerdo"],
-    holdIntro: "Para cada afirmación, ¿cuánta seguridad tienes en tu opinión, y qué tan importante es el tema para ti?",
-    sure: "Seguridad en tu opinión",
-    important: "Importancia del tema para ti",
-    holdAnchors: ["Nada", "Mucho"],
+    // Part 2 of the pre (2026-12-21): every scale with its 5 labels
+    stanceAnchors5: ["Totalmente en desacuerdo", "En desacuerdo", "Neutral", "De acuerdo", "Totalmente de acuerdo"],
+    thesisQ: "¿Cuál es tu postura frente a la siguiente afirmación?",
+    sureQ: "¿Qué tan seguro/a estás de tu postura sobre este tema?",
+    sureAnchors: ["Nada seguro/a", "Poco seguro/a", "Moderadamente seguro/a", "Bastante seguro/a", "Totalmente seguro/a"],
+    claimsIntro: "A continuación verás 10 argumentos relacionados con el tema. Para cada uno, distingue entre: (1) si estás " +
+      "personalmente de acuerdo, (2) qué tan relevante es para discutir el tema, incluso si no estás de acuerdo, y (3) qué tan " +
+      "convincente te resulta como argumento. En esta página, solo (1); en la siguiente, (2) y (3).",
+    thesisRef: "Afirmación central:",
+    claimStanceQ: "¿Qué tan de acuerdo o en desacuerdo estás con esta afirmación?",
+    qualityIntro: "Ahora, los mismos 10 argumentos. Para cada uno, independientemente de si estás de acuerdo o no, indica (2) " +
+      "qué tan relevante es para discutir el tema y (3) qué tan convincente te resulta como argumento.",
+    relevanceQ: "Independientemente de tu postura personal, ¿qué tanto contribuye este argumento a resolver o decidir sobre el tema principal?",
+    relevanceAnchors: ["Nada relevante", "Poco relevante", "Moderadamente relevante", "Bastante relevante", "Muy relevante"],
+    persuasiveQ: "¿Qué tan convincente te parece este argumento para apoyar o refutar la tesis principal?",
+    persuasiveAnchors: ["Nada convincente", "Poco convincente", "Moderadamente convincente", "Bastante convincente", "Muy convincente"],
     familiarity: (theme) => `Antes de hoy, ¿cuánto habías pensado o conversado sobre ${theme}?`,
     age: "Edad (años)",
     ageRange: (a, b) => `La edad debe estar entre ${a} y ${b} años.`,

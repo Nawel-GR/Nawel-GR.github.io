@@ -7,8 +7,17 @@ window.EstudioPre = function (thesisId, lang) {
   const Q = window.EstudioEngine.qn;
   const RANKED = 3;  // political positions to put in order
   const AGE = [18, 100];  // accepted age range (adult participants)
-  const stmtHead = (h, s) => [h("p", { class: "statement" }, h("span", { class: "tag" }, s.id), " ", s.text),
-    s.info ? h("details", { class: "context" }, h("summary", {}, s.info.label), h("p", {}, s.info.text)) : null];
+  // Central statement or claim (dark blue), with its optional context box, and room before the first question.
+  const stmtHead = (h, s) => h("div", { class: "claim-head" },
+    h("p", { class: "statement claim" }, h("span", { class: "tag" }, s.id), " ", s.text),
+    s.info ? h("details", { class: "context" }, h("summary", {}, s.info.label), h("p", {}, s.info.text)) : null);
+
+  const thesisStmt = statements.find((s) => s.id === "T"), claims = statements.filter((s) => s.id !== "T");
+  // A bold question above its scale; the stance scale with its 5 labels; the central statement as a reminder.
+  const labelled = (c, q, block) => [c.h("p", { class: "sub strong" }, q), block];
+  const scaleStance = (c, s) => c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text,
+    T.stanceAnchors5, "stance bfi");
+  const thesisRef = (c) => c.h("div", { class: "notice" }, c.h("strong", {}, T.thesisRef), " ", thesisStmt.text);
 
   const intro = {
     id: "intro", title: T.parts[0],
@@ -48,20 +57,26 @@ window.EstudioPre = function (thesisId, lang) {
   const steps = [
     bfiStep(0),
     bfiStep(1),
-    { id: "stance", title: T.parts[2], sub: T.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
-        c.h("p", {}, T.stanceIntro),
-        statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
-          c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors, "stance"))),
+    // Part 2 (2026-12-21). 2a: the central statement alone, stance (−2..+2) and certainty (1–5, only here, to detect
+    // attitude unfreezing). 2b: stance on the 10 claims. 2c: relevance (global relevance) and persuasiveness
+    // (effectiveness) of each claim, 1–5, after Wachsmuth et al. (2017). Every scale has its 5 labels.
+    { id: "thesis", title: T.parts[2], sub: T.steps.thesis, keys: () => ["stance_T", "sure_T"], body: (c) => [
+        c.h("div", { class: "card" }, stmtHead(c.h, thesisStmt), c.h("p", { class: "sub strong" }, T.thesisQ), scaleStance(c, thesisStmt),
+          c.h("div", { class: "scale-sep" }, labelled(c, T.sureQ,
+            c.scaleBlock("sure_T", c.range(1, 5), c.range(1, 5), null, T.sureQ, T.sureAnchors, "stance bfi")))),
       ] },
-    { id: "hold", title: T.parts[2], sub: T.steps.hold,
-      keys: () => statements.flatMap((s) => [`sure_${s.id}`, `important_${s.id}`]), body: (c) => [
-        c.h("p", {}, T.holdIntro),
-        statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
-          c.h("div", { class: "pair" },
-            c.h("div", {}, c.h("p", { class: "sub" }, T.sure),
-              c.scaleBlock(`sure_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.sure, T.holdAnchors, "short")),
-            c.h("div", {}, c.h("p", { class: "sub" }, T.important),
-              c.scaleBlock(`important_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.important, T.holdAnchors, "short"))))),
+    { id: "claims", title: T.parts[2], sub: T.steps.claims, keys: () => claims.map((s) => `stance_${s.id}`), body: (c) => [
+        c.h("p", {}, T.claimsIntro), thesisRef(c),
+        claims.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s), labelled(c, T.claimStanceQ, scaleStance(c, s)))),
+      ] },
+    { id: "quality", title: T.parts[2], sub: T.steps.quality,
+      keys: () => claims.flatMap((s) => [`relevance_${s.id}`, `persuasive_${s.id}`]), body: (c) => [
+        c.h("p", {}, T.qualityIntro), thesisRef(c),
+        claims.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
+          labelled(c, T.relevanceQ,
+            c.scaleBlock(`relevance_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.relevanceQ, T.relevanceAnchors, "stance bfi")),
+          c.h("div", { class: "scale-sep" }, labelled(c, T.persuasiveQ,
+            c.scaleBlock(`persuasive_${s.id}`, c.range(1, 5), c.range(1, 5), null, T.persuasiveQ, T.persuasiveAnchors, "stance bfi"))))),
       ] },
     { id: "familiarity", title: T.parts[2], sub: T.steps.familiarity, keys: () => ["familiarity"], body: (c) => [
         c.h("div", { class: "card" }, c.h("p", { class: "statement" }, T.familiarity(thesis.theme)),

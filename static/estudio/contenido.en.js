@@ -6,19 +6,18 @@ window.ESTUDIO.add("en", {
     ibu: { theme: "universal basic income",
       statement: "Wealthy countries should provide citizens with a universal basic income (UBI).",
       statementInfo: { label: "What is a UBI?", text: "A universal basic income (UBI) is a sum of money that the State pays regularly to every person, with no conditions: everyone receives it, whether or not they work and whatever they earn." },
-      // Kialo discussion 1634: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      // Kialo discussion 1634: Previous choice (B · Most voted), edited: -1.5.3.1 -1.2.4 +1.4.5 +1.2.3. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
       claims: [
         "A UBI may erode the personal and societal incentives for financial responsibility, self-improvement, and hard work; at least for some people.",  // 1.4 (con)
         "A UBI would reduce crime rates.",  // 1.1 (pro)
         "UBIs would have negative economic effects on the countries that implement them.",  // 1.2 (con)
-        { text: "A UBI is used as a way of making techno-capitalism more tolerable for people, instead of addressing the root causes of exploitation and economic inequality.",
-          info: { label: "What is techno-capitalism?", text: "Techno-capitalism: a capitalism dominated by large technology companies, in which automation and new technologies replace jobs and concentrate wealth in few hands." } },  // 1.5.3.1 (con)
         "A UBI would grow people's sense of entitlement and make it harder for them to see the value of hard work.",  // 1.4.3 (con)
         "A UBI would improve the lives of many people.",  // 1.6 (pro)
         "A UBI would lead to greater inflation.",  // 1.2.1 (con)
         "While a government introducing a UBI seems to help the poor in the short-term, in the long-term it can harm them by removing their incentive to work and develop skills needed for self-sufficiency.",  // 1.4.4 (con)
         "A UBI would attract more illegal immigration, which typically leads to increased crime rates.",  // 1.1.1 (con)
-        "Instituting a UBI would likely require higher taxes, which would hurt the economy.",  // 1.2.4 (con)
+        "Some people may be motivated by psychological and sociological factors, rather than purely due to external factors. Therefore, a UBI is less likely to substantially change their behavior.",  // 1.4.5 (pro)
+        "UBIs would increase the productivity of workers.",  // 1.2.3 (pro)
       ] },
     refugiados: { theme: "taking in refugees",
       statement: "High-income countries should take in significant numbers of refugees.",
@@ -148,9 +147,10 @@ window.ESTUDIO.add("en", {
     steps: {
       bfi1: "1a. How you see yourself (1 of 2)",
       bfi2: "1b. How you see yourself (2 of 2)",
-      stance: "2a. Your position",
-      hold: "2b. How you hold these opinions",
-      familiarity: "2c. Your familiarity with the topic",
+      thesis: "2a. The central statement",
+      claims: "2b. Your position on the arguments",
+      quality: "2c. Relevance and persuasiveness of the arguments",
+      familiarity: "2d. Your familiarity with the topic",
       about: "3a. General information",
       politics: "3b. Political views",
     },
@@ -168,10 +168,21 @@ window.ESTUDIO.add("en", {
     consentBox: "I have read the information above and I agree to answer this survey.",
     stanceIntro: "For each statement, mark how much you agree or disagree with it right now.",
     stanceAnchors: ["Strongly disagree", "Neither agree nor disagree", "Strongly agree"],
-    holdIntro: "For each statement, how sure are you of your opinion, and how important is the issue to you?",
-    sure: "How sure you are of your opinion",
-    important: "How important the issue is to you",
-    holdAnchors: ["Not at all", "Very"],
+    stanceAnchors5: ["Strongly disagree", "Disagree", "Neutral", "Agree", "Strongly agree"],
+    thesisQ: "What is your position on the following statement?",
+    sureQ: "How sure are you of your position on this topic?",
+    sureAnchors: ["Not at all sure", "Slightly sure", "Moderately sure", "Quite sure", "Completely sure"],
+    claimsIntro: "Next you will see 10 arguments related to the topic. For each one, keep apart: (1) whether you personally " +
+      "agree with it, (2) how relevant it is for discussing the topic, even if you disagree, and (3) how convincing you find it " +
+      "as an argument. On this page, only (1); on the next one, (2) and (3).",
+    thesisRef: "Central statement:",
+    claimStanceQ: "How much do you agree or disagree with this statement?",
+    qualityIntro: "Now, the same 10 arguments. For each one, whether or not you agree with it, mark (2) how relevant it is for " +
+      "discussing the topic and (3) how convincing you find it as an argument.",
+    relevanceQ: "Regardless of your personal position, how much does this argument contribute to resolving or deciding the main issue?",
+    relevanceAnchors: ["Not at all relevant", "Slightly relevant", "Moderately relevant", "Quite relevant", "Very relevant"],
+    persuasiveQ: "How convincing do you find this argument for supporting or refuting the central statement?",
+    persuasiveAnchors: ["Not at all convincing", "Slightly convincing", "Moderately convincing", "Quite convincing", "Very convincing"],
     familiarity: (theme) => `Before today, how much had you thought about or discussed ${theme}?`,
     age: "Age (years)",
     ageRange: (a, b) => `Age must be between ${a} and ${b} years.`,

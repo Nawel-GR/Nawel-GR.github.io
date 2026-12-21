@@ -50,6 +50,12 @@ ul.plain { padding-left: 1.2em; }
 /* Certainty and importance side by side when there is room */
 .pair { display: flex; flex-wrap: wrap; gap: 4px 48px; }
 .sub { font-size: .9rem; color: var(--muted); margin: 10px 0 4px; }
+/* Line between the stance and importance scales of one statement (pre, Part 2) */
+/* Central statement and claims of the pre, Part 2: dark blue, with room before the first question */
+.claim-head { margin-bottom: 22px; }
+.statement.claim { color: var(--accent); }
+.sub.strong { font-weight: 600; color: var(--ink, inherit); }
+.scale-sep { border-top: 1px solid var(--rule); margin-top: 14px; padding-top: 2px; max-width: 440px; }
 .extra { margin-top: 8px; }
 
 /* Choices and fields */

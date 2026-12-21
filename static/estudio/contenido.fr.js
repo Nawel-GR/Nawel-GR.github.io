@@ -6,19 +6,18 @@ window.ESTUDIO.add("fr", {
     ibu: { theme: "le revenu universel",
       statement: "Les pays riches devraient verser à leurs citoyens un revenu universel (revenu de base).",
       statementInfo: { label: "Qu’est-ce que le revenu universel ?", text: "Le revenu universel (ou revenu de base) est une somme d’argent que l’État verse régulièrement à chaque personne, sans condition : tout le monde le reçoit, qu’il travaille ou non et quels que soient ses revenus." },
-      // Kialo discussion 1634: Previous choice (B · Most voted), no edits. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
+      // Kialo discussion 1634: Previous choice (B · Most voted), edited: -1.5.3.1 -1.2.4 +1.4.5 +1.2.3. Source: ~/Doctorado/Kialo/output/selection/survey_claims.json
       claims: [
         "Un revenu universel pourrait affaiblir les incitations personnelles et sociales à la responsabilité financière, au développement personnel et au travail, du moins pour certaines personnes.",  // 1.4 (con)
         "Un revenu universel ferait baisser le taux de criminalité.",  // 1.1 (pro)
         "Un revenu universel aurait des effets économiques négatifs dans les pays qui le mettraient en place.",  // 1.2 (con)
-        { text: "Le revenu universel sert à rendre le techno-capitalisme plus supportable, au lieu de s’attaquer aux causes profondes de l’exploitation et des inégalités économiques.",
-          info: { label: "Qu’est-ce que le techno-capitalisme ?", text: "Techno-capitalisme : un capitalisme dominé par les grandes entreprises technologiques, où l’automatisation et les nouvelles technologies remplacent des emplois et concentrent la richesse entre quelques mains." } },  // 1.5.3.1 (con)
         "Un revenu universel renforcerait chez les gens le sentiment que tout leur est dû et leur ferait perdre de vue la valeur du travail.",  // 1.4.3 (con)
         "Un revenu universel améliorerait la vie de beaucoup de gens.",  // 1.6 (pro)
         "Un revenu universel entraînerait une hausse de l’inflation.",  // 1.2.1 (con)
         "Si un revenu universel semble aider les plus pauvres à court terme, il peut leur nuire à long terme en leur ôtant l’envie de travailler et d’acquérir les compétences nécessaires à leur autonomie.",  // 1.4.4 (con)
         "Un revenu universel attirerait davantage d’immigration illégale, ce qui entraîne généralement une hausse de la criminalité.",  // 1.1.1 (con)
-        "Instaurer un revenu universel exigerait probablement d’augmenter les impôts, ce qui nuirait à l’économie.",  // 1.2.4 (con)
+        "Certaines personnes peuvent être motivées par des facteurs psychologiques et sociologiques, et pas uniquement par des facteurs extérieurs. Il est donc moins probable qu’un revenu universel change sensiblement leur comportement.",  // 1.4.5 (pro)
+        "Un revenu universel augmenterait la productivité des travailleurs.",  // 1.2.3 (pro)
       ] },
     refugiados: { theme: "l’accueil des réfugiés",
       statement: "Les pays à revenu élevé devraient accueillir un nombre important de réfugiés.",
@@ -95,9 +94,10 @@ window.ESTUDIO.add("fr", {
     steps: {
       bfi1: "1a. Comment vous vous voyez (1 sur 2)",
       bfi2: "1b. Comment vous vous voyez (2 sur 2)",
-      stance: "2a. Votre position",
-      hold: "2b. Comment vous tenez à ces opinions",
-      familiarity: "2c. Votre familiarité avec le sujet",
+      thesis: "2a. L’affirmation centrale",
+      claims: "2b. Votre position sur les arguments",
+      quality: "2c. Pertinence et force de conviction des arguments",
+      familiarity: "2d. Votre familiarité avec le sujet",
       about: "3a. Informations générales",
       politics: "3b. Opinions politiques",
     },
@@ -115,10 +115,21 @@ window.ESTUDIO.add("fr", {
     consentBox: "J’ai lu les informations ci-dessus et j’accepte de répondre à ce questionnaire.",
     stanceIntro: "Pour chaque affirmation, indiquez à quel point vous êtes d’accord ou en désaccord avec elle en ce moment.",
     stanceAnchors: ["Pas du tout d’accord", "Ni d’accord ni en désaccord", "Tout à fait d’accord"],
-    holdIntro: "Pour chaque affirmation, à quel point êtes-vous sûr·e de votre opinion, et quelle importance ce sujet a-t-il pour vous ?",
-    sure: "Certitude de votre opinion",
-    important: "Importance du sujet pour vous",
-    holdAnchors: ["Pas du tout", "Beaucoup"],
+    stanceAnchors5: ["Tout à fait en désaccord", "En désaccord", "Neutre", "D’accord", "Tout à fait d’accord"],
+    thesisQ: "Quelle est votre position face à l’affirmation suivante ?",
+    sureQ: "À quel point êtes-vous sûr(e) de votre position sur ce sujet ?",
+    sureAnchors: ["Pas du tout sûr(e)", "Peu sûr(e)", "Moyennement sûr(e)", "Assez sûr(e)", "Tout à fait sûr(e)"],
+    claimsIntro: "Vous allez maintenant voir 10 arguments liés au sujet. Pour chacun, distinguez bien : (1) si vous êtes " +
+      "personnellement d’accord, (2) à quel point il est pertinent pour débattre du sujet, même si vous n’êtes pas d’accord, et " +
+      "(3) à quel point il vous paraît convaincant en tant qu’argument. Sur cette page, seulement (1) ; sur la suivante, (2) et (3).",
+    thesisRef: "Affirmation centrale :",
+    claimStanceQ: "Dans quelle mesure êtes-vous d’accord ou en désaccord avec cette affirmation ?",
+    qualityIntro: "Maintenant, les mêmes 10 arguments. Pour chacun, que vous soyez d’accord ou non, indiquez (2) à quel point " +
+      "il est pertinent pour débattre du sujet et (3) à quel point il vous paraît convaincant en tant qu’argument.",
+    relevanceQ: "Indépendamment de votre position personnelle, dans quelle mesure cet argument contribue-t-il à trancher ou à résoudre la question principale ?",
+    relevanceAnchors: ["Pas du tout pertinent", "Peu pertinent", "Moyennement pertinent", "Assez pertinent", "Très pertinent"],
+    persuasiveQ: "À quel point cet argument vous paraît-il convaincant pour soutenir ou réfuter la thèse principale ?",
+    persuasiveAnchors: ["Pas du tout convaincant", "Peu convaincant", "Moyennement convaincant", "Assez convaincant", "Très convaincant"],
     familiarity: (theme) => `Avant aujourd’hui, à quelle fréquence aviez-vous réfléchi à ce sujet ou en aviez-vous discuté : ${theme} ?`,
     age: "Âge (années)",
     ageRange: (a, b) => `L’âge doit être compris entre ${a} et ${b} ans.`,

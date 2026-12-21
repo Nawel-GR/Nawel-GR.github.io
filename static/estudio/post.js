@@ -46,10 +46,14 @@ window.EstudioPost = function (thesisId, seat, seats, lang) {
   };
 
   const steps = [
-    { id: "stance", title: P.parts[0], sub: P.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`), body: (c) => [
+    { id: "stance", title: P.parts[0], sub: P.steps.stance, keys: () => statements.map((s) => `stance_${s.id}`).concat(["sure_T"]), body: (c) => [
         c.h("p", {}, P.stanceIntro),
+        // Same 5-label stance scale as the pre (2026-12-21); certainty on T right below its stance, as in the pre (Δsure_T)
         statements.map((s) => c.h("div", { class: "card" }, stmtHead(c.h, s),
-          c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors, "stance"))),
+          s.id === "T" ? c.h("p", { class: "sub strong" }, T.thesisQ) : null,  // as in 2a of the pre
+          c.scaleBlock(`stance_${s.id}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, s.text, T.stanceAnchors5, "stance bfi"),
+          s.id === "T" ? c.h("div", { class: "scale-sep" }, c.h("p", { class: "sub strong" }, T.sureQ),
+            c.scaleBlock("sure_T", c.range(1, 5), c.range(1, 5), null, T.sureQ, T.sureAnchors, "stance bfi")) : null)),
       ] },
     { id: "change", title: P.parts[0], sub: P.steps.change, keys: () => statements.map((s) => `change_${s.id}`), body: (c) => [
         c.h("p", {}, P.changeIntro),
@@ -62,7 +66,7 @@ window.EstudioPost = function (thesisId, seat, seats, lang) {
         c.h("div", { class: "notice" }, c.h("strong", {}, "T. "), statements[0].text),
         others.map((x) => c.h("div", { class: "card" }, seatHead(c.h, x),
           c.scaleBlock(`others_stance_${x}`, c.range(-M, M), c.range(-M, M).map(c.signed), 0, P.seat(x),
-            T.stanceAnchors, "stance", { value: "na", label: P.cantTell }))),
+            T.stanceAnchors5, "stance bfi", { value: "na", label: P.cantTell }))),
       ] },
     { id: "others_ideology", title: P.parts[1], sub: P.steps.others_ideology, keys: () => others.map((x) => `others_ideology_${x}`), body: (c) => [
         c.h("p", {}, P.othersIdeologyIntro),
