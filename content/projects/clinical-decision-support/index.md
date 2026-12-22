@@ -18,13 +18,15 @@ summary: |
   exchanges patient data through FHIR, with a Random Forest model in the
   backend.
 image:
-  caption: '68th GMDS Annual Conference — Heilbronn, 17–21 September 2023'
+  caption: 'MoLIT — Institut für personalisierte Medizin'
   focal_point: Center
 ---
 
 In September 2023 I took part in the **MoLIT group** session at the **68th GMDS
 Annual Conference** in Heilbronn, Germany. Together with Diego and Alonso, I was
 part of one of the two Chilean teams presenting their work.
+
+![68th GMDS Annual Conference — Heilbronn, 17–21 September 2023](gmds-banner.png)
 
 We built a **monolithic software tool in Python**, with **Django** as the
 backend, to support clinical decisions during **Code Blue** (cardiac-arrest)

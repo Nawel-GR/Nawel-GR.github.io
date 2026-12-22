@@ -8,6 +8,9 @@ sections:
   - block: collection
     content:
       title: Research & Projects
+      count: 0              # 0 = show all projects on this page
+      archive:
+        enable: false
       sort_by: Weight
       sort_ascending: true
       filters:
