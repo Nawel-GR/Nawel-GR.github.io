@@ -32,7 +32,13 @@ sections:
   - block: portfolio
     id: projects
     content:
-      title: Projects
+      title: Research & Projects
+      count: 4              # projects shown on the home; the rest are under "See all projects"
+      sort_by: Weight         # order set by `weight` in each project (1 = first)
+      sort_ascending: true
+      archive:
+        enable: true
+        text: See all projects
       filters:
         folders:
           - projects
@@ -48,15 +54,33 @@ sections:
           - publications
     design:
       view: citation
+  - block: markdown
+    id: teaching
+    content:
+      title: Teaching
+      text: |
+        Teaching Assistant for multiple courses at Universidad de Chile:
+
+        - **CC1000** — Computational Tools
+        - **CC1002** — Introduction to Programming
+        - **CC3101** — Discrete Mathematics
+        - **CC5205** — Data Mining
+        - **CC5402** — Software Project
+        - **CC5219** — Multimodal Generative Artificial Intelligence
   - block: collection
     id: events
     content:
       title: Talks & Events
+      count: 4              # events shown on the home; the rest are under "See all"
+      archive:
+        enable: true
+        text: See all events
       filters:
         folders:
           - events
     design:
-      view: card
+      view: article-grid
+      columns: 2
   - block: contact-info
     id: contact
     content:
