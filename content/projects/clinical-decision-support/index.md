@@ -3,8 +3,6 @@ title: 'Clinical Decision Support for Code Blue — GMDS 2023'
 date: 2023-09-17
 weight: 7               # order in Research & Projects (1 = first)
 status: GMDS 2023 · Germany
-aliases:
-  - /events/gmds-2023/
 tags:
   - Healthcare
   - FHIR
